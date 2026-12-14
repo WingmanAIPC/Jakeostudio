@@ -1,40 +1,30 @@
 import React from "react";
-import Head from "next/head";
-import HeaderFloatingBar, { MobileHeader } from "../../components/HeaderFloatingBar";
-import PrimaryNavCluster from "../../components/PrimaryNavCluster";
-import SiteOutro from "../../components/studio/SiteOutro";
+import Link from "next/link";
+import Seo from "../../components/site/Seo";
+import SitePage from "../../components/site/SitePage";
+import Sparkle from "../../components/studio/Sparkle";
 import studio from "../../components/studio/studio.module.css";
-import ArchiveStrips from "../../components/work/ArchiveStrips";
 import Capabilities from "../../components/work/Capabilities";
 import ProjectRail from "../../components/work/ProjectRail";
 import ProjectSection from "../../components/work/ProjectSection";
 import { ReelSoundProvider } from "../../components/work/ReelViewport";
 import WorkHero from "../../components/work/WorkHero";
 import work from "../../components/work/work.module.css";
-import { DOCUMENT_TITLE } from "../../lib/siteNav";
 import { WORK_ENTRIES } from "../../lib/workIndex";
 
 const DESCRIPTION =
-  "Selected work by Jake Owens: brand identities, websites, apps, dashboards, and film, designed and built end to end.";
+  "Selected work by Jake Owens: apps, websites, dashboards, brand identities, and film, designed and built end to end.";
 
+/**
+ * Project index. Pinned to the dark theme: every project here is a full-bleed
+ * reel of screen recordings and footage that was art-directed on black.
+ */
 export default function WorkIndex() {
   return (
     <>
-      <Head>
-        <title>{DOCUMENT_TITLE}</title>
-        <meta name="description" content={DESCRIPTION} />
-        <meta property="og:title" content="Work — jakeostudio" />
-        <meta property="og:description" content={DESCRIPTION} />
-        <meta property="og:type" content="website" />
-      </Head>
-
-      <div className={`${studio.page} ${work.page}`}>
-        <MobileHeader />
-        <HeaderFloatingBar>
-          <PrimaryNavCluster activeHref="/work" />
-        </HeaderFloatingBar>
-
-        <main>
+      <Seo title="Work: selected projects | Jake Owens" description={DESCRIPTION} path="/work" />
+      <SitePage theme="dark">
+        <div className={`${studio.page} ${work.page}`}>
           <WorkHero entries={WORK_ENTRIES} />
 
           <ReelSoundProvider>
@@ -52,11 +42,25 @@ export default function WorkIndex() {
           <ProjectRail entries={WORK_ENTRIES} />
 
           <Capabilities />
-          <ArchiveStrips />
-        </main>
 
-        <SiteOutro secondary={{ label: "About Jake", href: "/about" }} />
-      </div>
+          <section className={work.section} aria-labelledby="archive-title">
+            <div className={`${studio.wrap} ${work.archiveLink}`}>
+              <div>
+                <p className={`${studio.label} ${studio.labelRow}`}>
+                  <Sparkle />
+                  <span>Archive</span>
+                </p>
+                <h2 id="archive-title" className={work.capLine}>
+                  Posters, motion design, and film.
+                </h2>
+              </div>
+              <Link href="/archive" className={studio.btnGhost}>
+                Open the archive
+              </Link>
+            </div>
+          </section>
+        </div>
+      </SitePage>
     </>
   );
 }

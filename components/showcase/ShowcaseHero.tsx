@@ -550,7 +550,6 @@ export default function ShowcaseHero({
   return (
     <section
       ref={rootRef}
-      id="top"
       className={styles.root}
       data-idle={idle ? "" : undefined}
       data-condensed={condensed ? "" : undefined}
@@ -560,9 +559,7 @@ export default function ShowcaseHero({
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
-      <h1 className="sr-only">
-        Jake Owens — jakeostudio. Design, film, and software.
-      </h1>
+      <h2 className="sr-only">Reel: featured projects</h2>
 
       <div className={styles.stage}>
         {layers.map(({ d, state, z }) => (
@@ -979,13 +976,8 @@ export default function ShowcaseHero({
                 </a>
               ) : null}
             </div>
-            <button
-              type="button"
-              className={styles.nextPill}
-              onClick={goNext}
-              aria-label={`Next ${nextSlide.short}`}
-            >
-              <span className={styles.nextPillLabel}>Next</span>
+            <button type="button" className={styles.nextPill} onClick={goNext}>
+              <span className={styles.nextPillLabel}>Next</span>{" "}
               <span className={styles.nextPillName}>{nextSlide.short}</span>
               <TbChevronRight className="h-4 w-4 shrink-0" aria-hidden />
             </button>

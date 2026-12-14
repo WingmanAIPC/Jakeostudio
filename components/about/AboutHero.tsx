@@ -1,11 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { IconType } from "react-icons";
 import { TbLayersIntersect, TbRocket, TbSchool, TbTrophy } from "react-icons/tb";
-import {
-  SITE_CONTACT_EMAIL,
-  SITE_LOGO_HEADER_SRC,
-  SITE_MAILTO_HREF,
-} from "../../lib/siteNav";
+import { CONTACT } from "../../lib/siteConfig";
+import PortraitSlot from "../site/PortraitSlot";
+import { Todo } from "../site/Todo";
 import Reveal, { useInView } from "../studio/Reveal";
 import Sparkle from "../studio/Sparkle";
 import studio from "../studio/studio.module.css";
@@ -71,13 +69,13 @@ const FACTS: {
   },
   {
     icon: TbRocket,
-    label: "Currently",
-    figure: "Now",
-    text: "Building with Biro Sales Inc. and maintaining Wingman.",
+    label: "Shipped",
+    figure: "Live",
+    text: "Wingman on the App Store, and birolabels.com for Biro Sales Inc.",
   },
 ];
 
-export default function AboutHero() {
+export default function AboutHero({ portrait }: { portrait: string | null }) {
   // Entrance runs once the page has painted.
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -86,7 +84,7 @@ export default function AboutHero() {
   }, []);
 
   return (
-    <header className={about.hero}>
+    <header className={`${about.hero} ${studio.static}`}>
       <div className={studio.field} aria-hidden />
       <div className={studio.wrap}>
         <div className={about.heroGrid} data-inview={on ? "" : undefined}>
@@ -104,49 +102,54 @@ export default function AboutHero() {
               </span>
             </h1>
             <p className={`${about.role} ${studio.reveal}`} style={i(4)}>
-              <span>Creative Technologist</span>
-              <span className={`${studio.label} ${about.cycle}`} aria-hidden>
-                <span style={{ "--n": 0 } as React.CSSProperties}>Design</span>
-                <span style={{ "--n": 1 } as React.CSSProperties}>Film</span>
-                <span style={{ "--n": 2 } as React.CSSProperties}>Software</span>
-              </span>
+              Product Designer
             </p>
             <p className={`${about.tagline} ${studio.reveal}`} style={i(5)}>
-              Always learning what&apos;s needed to build what matters.
+              I design and build apps and web products, from first sketch to
+              live. Also a creative technologist across design, film, and
+              software.
             </p>
+            <p className={`${about.current} ${studio.reveal}`} style={i(6)}>
+              <span className={studio.label}>Currently</span>
+              <span>Building with Biro Sales Inc. and maintaining Wingman.</span>
+            </p>
+            <Todo className="mt-4 max-w-[34rem] text-[12px]">
+              confirm the &ldquo;Currently&rdquo; line is still accurate, and
+              whether the site should lead with &ldquo;Product Designer&rdquo;
+              (current) or &ldquo;Creative Technologist&rdquo;.
+            </Todo>
           </div>
 
-          <aside className={`${about.card} ${studio.reveal}`} style={i(6)} aria-label="Profile">
-            <div className={`${studio.label} ${about.cardHead}`}>
-              <span>Profile</span>
-              <span>jakeostudio</span>
-            </div>
-            <div className={about.cardBody}>
-              <span className={about.mark}>
-                <img src={SITE_LOGO_HEADER_SRC} alt="" />
-              </span>
-              <div>
-                <p className={about.cardName}>Jake Owens</p>
-                <p className={studio.label}>Design / Film / Software</p>
-              </div>
-            </div>
-            <dl className={about.cardRows}>
+          <aside className={`${about.profile} ${studio.reveal}`} style={i(6)} aria-label="Profile">
+            <PortraitSlot
+              src={portrait}
+              priority
+              sizes="(min-width: 1024px) 320px, 280px"
+              className={about.portrait}
+              todo={
+                <>
+                  add <code>public/jake-portrait-about.jpg</code> (or reuse{" "}
+                  <code>jake-portrait.jpg</code>), 4:5, at least 1000 px tall.
+                </>
+              }
+            />
+            <dl className={`${about.card} ${about.cardRows}`}>
               <div className={about.cardRow}>
                 <dt className={studio.label}>Role</dt>
-                <dd>Creative Technologist</dd>
+                <dd>Product Designer</dd>
               </div>
               <div className={about.cardRow}>
                 <dt className={studio.label}>Works on</dt>
-                <dd>Brands, websites, apps, and film</dd>
+                <dd>Apps, websites, brands, and film</dd>
               </div>
               <div className={about.cardRow}>
                 <dt className={studio.label}>Based</dt>
-                <dd>USA</dd>
+                <dd>Cincinnati, OH</dd>
               </div>
               <div className={about.cardRow}>
                 <dt className={studio.label}>Contact</dt>
                 <dd>
-                  <a href={SITE_MAILTO_HREF}>{SITE_CONTACT_EMAIL}</a>
+                  <a href={CONTACT.mailto}>{CONTACT.email}</a>
                 </dd>
               </div>
             </dl>

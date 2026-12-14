@@ -41,6 +41,7 @@ function PosterDialog({ onClose }: { onClose: () => void }) {
   return (
     <div
       className={about.dialog}
+      data-theme="dark"
       role="dialog"
       aria-modal="true"
       aria-label="Out of Sync"
