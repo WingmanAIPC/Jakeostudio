@@ -1,7 +1,8 @@
 /**
  * /archive data: poster and graphic design work, plus films.
  * Images are the small WebP copies made by scripts/optimize-images.mjs
- * (800 px for the grid, 1400 px for the lightbox). Originals stay in public/.
+ * (480 px for the home rail, 800 px for the grid, 1400 px for the lightbox).
+ * Originals stay in public/.
  */
 
 export interface ArchivePoster {
@@ -13,7 +14,7 @@ export interface ArchivePoster {
   height: number;
 }
 
-export const posterSrc = (slug: string, size: 800 | 1400) => `/optimized/archive/${slug}-${size}.webp`;
+export const posterSrc = (slug: string, size: 480 | 800 | 1400) => `/optimized/archive/${slug}-${size}.webp`;
 
 export const ARCHIVE_POSTERS: ArchivePoster[] = [
   {

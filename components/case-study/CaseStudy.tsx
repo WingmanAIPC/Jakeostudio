@@ -17,6 +17,8 @@ import { IS_PRODUCTION } from "../../lib/siteConfig";
 
 export type Glance = { label: string; value: React.ReactNode };
 
+const TLDR_COLS: Record<number, string> = { 1: "", 2: "md:grid-cols-2", 3: "md:grid-cols-3" };
+
 export function CaseStudyPage({
   seo,
   title,
@@ -34,11 +36,19 @@ export function CaseStudyPage({
   summary: string;
   icon?: React.ReactNode;
   glance: Glance[];
-  tldr: { problem: React.ReactNode; did: React.ReactNode; outcome: React.ReactNode };
+  /** A row left undefined is dropped (e.g. a preview-only TODO in production). */
+  tldr: { problem?: React.ReactNode; did: React.ReactNode; outcome?: React.ReactNode };
   hero?: React.ReactNode;
   children: React.ReactNode;
   next?: { title: string; href: string };
 }) {
+  const tldrRows = (
+    [
+      ["The problem", tldr.problem],
+      ["What I did", tldr.did],
+      ["The outcome", tldr.outcome],
+    ] as const
+  ).filter(([, v]) => v !== undefined && v !== null);
   return (
     <>
       <Seo {...seo} type="article" />
@@ -69,14 +79,8 @@ export function CaseStudyPage({
               <h2 id="tldr-title" className={ui.label}>
                 TL;DR
               </h2>
-              <dl className="mt-4 grid gap-5 md:grid-cols-3 md:gap-8">
-                {(
-                  [
-                    ["The problem", tldr.problem],
-                    ["What I did", tldr.did],
-                    ["The outcome", tldr.outcome],
-                  ] as const
-                ).map(([k, v]) => (
+              <dl className={`mt-4 grid gap-5 md:gap-8 ${TLDR_COLS[tldrRows.length]}`}>
+                {tldrRows.map(([k, v]) => (
                   <div key={k}>
                     <dt className="text-[15px] font-semibold">{k}</dt>
                     <dd className="mt-1.5 text-[16px] leading-[1.6] text-muted">{v}</dd>

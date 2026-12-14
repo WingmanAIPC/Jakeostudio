@@ -135,6 +135,60 @@ body {
   border-radius: 6px;
 }
 
+/* ───────── Portrait colour grade ─────────
+   Softens a vivid phone photo so it sits on the pale canvas: less saturation,
+   a little warmth, lifted shadows, and a fade into the page at the bottom.
+   Hovering lets some colour back in. */
+.portrait-tone {
+  isolation: isolate;
+  background: linear-gradient(160deg, rgb(214 196 170 / 0.22), rgb(var(--accent-rgb) / 0.07));
+}
+
+.portrait-tone img {
+  filter: saturate(0.5) sepia(0.22) contrast(0.93) brightness(1.05);
+  transition:
+    filter 700ms ease,
+    transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.portrait-tone::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(var(--bg-rgb) / 0) 58%, rgb(var(--bg-rgb) / 0.32));
+}
+
+@media (hover: hover) {
+  .portrait-tone:hover img {
+    filter: saturate(0.7) sepia(0.12) contrast(0.96) brightness(1.03);
+    transform: scale(1.015);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait-tone img {
+    transition: none;
+  }
+
+  .portrait-tone:hover img {
+    transform: none;
+  }
+}
+
+/* Dialogs fade in */
+@media (prefers-reduced-motion: no-preference) {
+  .dialog-in {
+    animation: dialog-in 220ms ease-out;
+  }
+
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
 /* Belt and braces: the production domain never shows placeholders, even if a
    preview build were promoted. Set by an inline script in _document. */
 html[data-prod] .todo,

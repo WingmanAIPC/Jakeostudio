@@ -5,7 +5,8 @@
  * Originals are left in public/ untouched (delete them by hand once you're happy).
  *
  *   npm i --no-save sharp        # sharp is not a project dependency
- *   node scripts/optimize-images.mjs
+ *   node scripts/optimize-images.mjs            # everything
+ *   node scripts/optimize-images.mjs clips      # one step: posters | rail | brand | video | clips | icons
  *
  * Also writes favicon.ico (16/32/48), icon-192.png and apple-touch-icon.png
  * to public/ from the white jo mark.
@@ -13,6 +14,8 @@
  * Optional (needs ffmpeg on PATH; skipped otherwise):
  *   - card still for Wingman, pulled from the commercial at 32 s
  *   - poster frame + MP4 copy of the Wingman walkthrough screen recording
+ *   - short muted preview loops (960×540) cut from the project reels, plus a
+ *     poster = each loop's first frame, for the home page cards, wall and JakeOS
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, statSync, rmSync } from "node:fs";
@@ -23,6 +26,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PUB = join(ROOT, "public");
 const OUT = join(PUB, "optimized");
 const TMP = join(OUT, ".tmp");
+
+const ONLY = process.argv[2] ?? "all";
+const want = (step) => ONLY === "all" || ONLY === step;
 
 let sharp;
 try {
@@ -67,18 +73,29 @@ const POSTERS = [
   ["Senior Exhibition Radial Poster.jpg", "senior-exhibition"],
 ];
 
-for (const [file, slug] of POSTERS) {
-  await webp(file, `archive/${slug}-800.webp`, { width: 800, quality: 76 });
-  await webp(file, `archive/${slug}-1400.webp`, { width: 1400, quality: 72 });
+if (want("posters")) {
+  for (const [file, slug] of POSTERS) {
+    await webp(file, `archive/${slug}-800.webp`, { width: 800, quality: 76 });
+    await webp(file, `archive/${slug}-1400.webp`, { width: 1400, quality: 72 });
+  }
+}
+
+// Poster rail on the home page: tiles are about 230 px tall, so 480 px wide covers 2x screens.
+if (want("rail")) {
+  for (const [, slug] of POSTERS) {
+    await webp(`optimized/archive/${slug}-1400.webp`, `archive/${slug}-480.webp`, { width: 480, quality: 74 });
+  }
 }
 
 /* ── Brand + case-study assets ── */
 // Shown 22-24 px tall (about 95 px wide): 300 px covers 3x screens. Light theme inverts it in CSS.
-await webp("jakeostudiowhitetsnprt.png", "wordmark-white.webp", { width: 300, alpha: true });
-await webp("jowhite.png", "jo-mark.webp", { width: 200, alpha: true });
-await webp("Wingman WoG.png", "wingman-icon.webp", { width: 320, alpha: true });
-await webp("openai chart.png", "openai-chart.webp", { width: 1266, quality: 85 });
-await webp("showcase/biro-storefront-thumb.jpg", "biro-card.webp", { width: 1280, quality: 80 });
+if (want("brand")) {
+  await webp("jakeostudiowhitetsnprt.png", "wordmark-white.webp", { width: 300, alpha: true });
+  await webp("jowhite.png", "jo-mark.webp", { width: 200, alpha: true });
+  await webp("Wingman WoG.png", "wingman-icon.webp", { width: 320, alpha: true });
+  await webp("openai chart.png", "openai-chart.webp", { width: 1266, quality: 85 });
+  await webp("showcase/biro-storefront-thumb.jpg", "biro-card.webp", { width: 1280, quality: 80 });
+}
 
 /* ── Video-derived stills (ffmpeg) ── */
 function hasFfmpeg() {
@@ -90,10 +107,10 @@ function hasFfmpeg() {
   }
 }
 
-if (hasFfmpeg()) {
-  const frame = (input, at, png) =>
-    execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-ss", String(at), "-i", input, "-frames:v", "1", png]);
+const frame = (input, at, png) =>
+  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-ss", String(at), "-i", input, "-frames:v", "1", png]);
 
+if (want("video") && hasFfmpeg()) {
   // Wingman card: onboarding screens from the commercial.
   const cardPng = join(TMP, "wingman-card.png");
   frame(join(PUB, "showcase/wingman-1080.mp4"), 32, cardPng);
@@ -143,8 +160,40 @@ if (hasFfmpeg()) {
   frame(outro, 4.5, outroPng);
   await sharp(outroPng).resize({ width: 1280 }).webp({ quality: 80 }).toFile(join(OUT, "cloverleaf-outro-poster.webp"));
   console.log(`${"cloverleaf-outro-poster.webp".padEnd(42)} ${kb(join(OUT, "cloverleaf-outro-poster.webp"))}`);
-} else {
+} else if (want("video")) {
   console.warn("ffmpeg not found: skipped the Wingman card still and walkthrough MP4.");
+}
+
+/* ── Preview loops for the home page (case-study cards, project wall, JakeOS) ──
+   Cut from the full reels in public/showcase: 960×540, muted, index up front.
+   The poster is the loop's own first frame, so poster → playback never jumps.
+   [id, source reel, start s, length s] */
+const CLIPS = [
+  ["biro", "showcase/biro-storefront-720.mp4", 3, 14],
+  ["jgmma", "showcase/jgmma-1080.mp4", 5, 12],
+  ["cm-chicken", "showcase/cm-chicken-1080.mp4", 7, 9],
+  ["513-inspections", "showcase/513-inspections-1080.mp4", 4.5, 10],
+  ["operator-labs", "showcase/operator-labs-1080.mp4", 3, 9],
+  ["safi", "showcase/safi-1080.mp4", 4.4, 9],
+  ["jsi-cabinetry", "showcase/jsi-cabinetry-1080.mp4", 1, 10],
+];
+
+if (want("clips") && hasFfmpeg()) {
+  mkdirSync(join(OUT, "clips"), { recursive: true });
+  for (const [id, src, start, secs] of CLIPS) {
+    const out = join(OUT, "clips", `${id}.mp4`);
+    execFileSync("ffmpeg", [
+      "-loglevel", "error", "-y", "-ss", String(start), "-i", join(PUB, src), "-t", String(secs),
+      "-vf", "scale=960:540:force_original_aspect_ratio=increase,crop=960:540,fps=30",
+      "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-profile:v", "high", "-pix_fmt", "yuv420p",
+      "-g", "60", "-an", "-movflags", "+faststart", out,
+    ]);
+    console.log(`${`clips/${id}.mp4`.padEnd(42)} ${kb(out)}`);
+    const png = join(TMP, `clip-${id}.png`);
+    frame(out, 0, png);
+    await sharp(png).webp({ quality: 78, effort: 6 }).toFile(join(OUT, "clips", `${id}.webp`));
+    console.log(`${`clips/${id}.webp`.padEnd(42)} ${kb(join(OUT, "clips", `${id}.webp`))}`);
+  }
 }
 
 
@@ -184,7 +233,7 @@ function ico(pngs) {
   return Buffer.concat([header, dir, ...pngs.map((p) => p.buf)]);
 }
 
-{
+if (want("icons")) {
   const { writeFileSync } = await import("node:fs");
   const sizes = [16, 32, 48];
   const entries = [];

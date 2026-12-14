@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import Seo from "../components/site/Seo";
+import PosterLightbox from "../components/site/PosterLightbox";
 import SitePage from "../components/site/SitePage";
 import YouTubeEmbed from "../components/site/YouTubeEmbed";
 import { ui } from "../components/site/ui";
@@ -57,7 +58,7 @@ export default function Archive() {
 /* ───────────────────────── Posters ───────────────────────── */
 
 function Posters() {
-  const [open, setOpen] = useState<ArchivePoster | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
   const close = useCallback(() => setOpen(null), []);
 
   return (
@@ -72,7 +73,7 @@ function Posters() {
               <figure>
                 <button
                   type="button"
-                  onClick={() => setOpen(p)}
+                  onClick={() => setOpen(ARCHIVE_POSTERS.indexOf(p))}
                   className="block w-full overflow-hidden rounded-site bg-ink/[0.05] text-left"
                   aria-label={`View larger: ${p.title}`}
                 >
@@ -91,62 +92,10 @@ function Posters() {
           ))}
         </ul>
       </div>
-      {open ? <Lightbox poster={open} onClose={close} /> : null}
+      {open !== null ? (
+        <PosterLightbox posters={ARCHIVE_POSTERS} index={open} onIndex={setOpen} onClose={close} />
+      ) : null}
     </section>
-  );
-}
-
-function Lightbox({ poster, onClose }: { poster: ArchivePoster; onClose: () => void }) {
-  const closeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      // Keep focus inside the dialog: the close button is its only control.
-      if (e.key === "Tab") {
-        e.preventDefault();
-        closeRef.current?.focus();
-      }
-    };
-    const prevOverflow = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.documentElement.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKey);
-      previous?.focus?.();
-    };
-  }, [onClose]);
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={poster.title}
-      data-theme="dark"
-      className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-4 bg-black/90 p-4"
-      onClick={onClose}
-    >
-      <button
-        ref={closeRef}
-        type="button"
-        onClick={onClose}
-        className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-black/70 text-2xl leading-none text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#34d399]"
-        aria-label="Close"
-      >
-        &times;
-      </button>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={posterSrc(poster.slug, 1400)}
-        alt={poster.alt}
-        className="max-h-[min(84dvh,84vh)] w-auto max-w-[min(100%,95vw)] object-contain"
-        onClick={(e) => e.stopPropagation()}
-      />
-      <p className="text-[15px] text-white/80">{poster.title}</p>
-    </div>
   );
 }
 

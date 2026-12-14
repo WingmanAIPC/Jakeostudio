@@ -79,7 +79,7 @@ export default function BiroLabels() {
           />
         </Figure>
       }
-      next={{ title: "Wingman", href: "/work/wingman" }}
+      next={{ title: "JGMMA", href: "/work/jgmma" }}
     >
       {/* 1 ── Problem */}
       <CsSection id="problem" title="Problem">

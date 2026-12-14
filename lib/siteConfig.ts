@@ -20,8 +20,8 @@ export const IS_PRODUCTION = SITE_ENV === "production";
  * Flip to `true` once confirmed and the content ships to production as-is.
  */
 export const CONFIRMED = {
-  /** Home hero: "Open to remote or hybrid product design roles." */
-  openToWork: false,
+  /** Home hero: "Open to remote or hybrid product design roles." (approved by Jake, Dec 2026) */
+  openToWork: true,
   /** Home: the three "How I work" lines */
   howIWork: false,
   /** Wingman outcome: suggested replacement sentence for the "best mental health tool" line */
