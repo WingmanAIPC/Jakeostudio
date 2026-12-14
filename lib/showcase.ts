@@ -367,7 +367,7 @@ export const SHOWCASE_SLIDES: ShowcaseSlide[] = [
     outro: {
       kind: "file",
       id: "outro",
-      src: encodeURI("/Cloverleaf Outro Final.mp4"),
+      src: "/optimized/cloverleaf-outro-720.mp4",
       poster: "/showcase/cloverleaf-outro-poster.jpg",
       thumb: "/showcase/cloverleaf-outro-thumb.jpg",
       duration: 5,
