@@ -52,8 +52,8 @@ export const NAV = [
 
 /** Portrait files Jacob drops into public/. Pages check they exist at build time. */
 export const PORTRAIT = {
-  home: "/jake-portrait.jpg",
-  about: "/jake-portrait-about.jpg",
+  home: "/jake-portrait.webp",
+  about: "/jake-portrait-about.webp",
 } as const;
 
 export const APP_STORE_URL = "https://apps.apple.com/us/app/wingman-eq-life-coach/id6747995730";

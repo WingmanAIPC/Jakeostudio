@@ -124,12 +124,12 @@ export default function AboutHero({ portrait }: { portrait: string | null }) {
             <PortraitSlot
               src={portrait}
               priority
-              sizes="(min-width: 1024px) 320px, 280px"
+              sizes="(min-width: 1024px) 320px, 240px"
               className={about.portrait}
               todo={
                 <>
-                  add <code>public/jake-portrait-about.jpg</code> (or reuse{" "}
-                  <code>jake-portrait.jpg</code>), 4:5, at least 1000 px tall.
+                  add <code>public/jake-portrait-about.webp</code> (or reuse{" "}
+                  <code>jake-portrait.webp</code>), 4:5, at least 1000 px tall.
                 </>
               }
             />

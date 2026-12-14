@@ -71,7 +71,7 @@ const HOW_I_WORK = [
 ];
 
 const PORTRAIT_TODO =
-  "add your photo as public/jake-portrait.jpg (friendly head-and-shoulders, well lit, plain or soft background, 1600 px+ long side). It replaces this placeholder on the next build.";
+  "add your photo as public/jake-portrait.webp (4:5, head-and-shoulders, well lit, transparent or plain background, 1500 px+ tall). It replaces this placeholder on the next build.";
 
 const ARCHIVE_PEEK = ["out-of-sync", "dark-side", "lando-norris"];
 
