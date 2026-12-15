@@ -43,25 +43,21 @@
 
 .viewport {
   position: absolute;
-  inset: 76px 28px 86px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  inset: 0;
 }
 
-.root[data-layout="port"] .viewport {
-  inset: 64px 10px 96px;
+/* Below md the site shows a fixed 52px header; start the OS under it */
+@media (max-width: 767px) {
+  .viewport {
+    top: 52px;
+  }
 }
 
 .screen {
-  position: relative;
-  border-radius: 16px;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   background: #060607;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.08),
-    0 60px 120px -40px rgba(0, 0, 0, 0.9);
-  transform-origin: 50% 100%;
   transition: opacity 500ms ease;
 }
 
@@ -69,40 +65,17 @@
   opacity: 0;
 }
 
-/* Lid opens on the first scene */
-.screen[data-lid] {
-  animation: lid 1500ms var(--ease-io) both;
+/* Fade up from black when the loop starts */
+.screen[data-on] {
+  animation: screenOn 900ms ease both;
 }
 
-.screen[data-lid]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: #fff;
-  pointer-events: none;
-  animation: powerOn 1200ms ease 900ms both;
-}
-
-@keyframes lid {
+@keyframes screenOn {
   from {
-    transform: perspective(1800px) rotateX(-78deg);
-    opacity: 0.25;
+    opacity: 0;
   }
   to {
-    transform: none;
     opacity: 1;
-  }
-}
-
-@keyframes powerOn {
-  0% {
-    opacity: 0;
-  }
-  12% {
-    opacity: 0.12;
-  }
-  100% {
-    opacity: 0;
   }
 }
 
@@ -111,6 +84,12 @@
   left: 0;
   top: 0;
   transform-origin: 0 0;
+}
+
+/* The designed stage, centred in the full-screen canvas. No z-index, so the
+   windows inside still stack against the menu bar. */
+.frame {
+  position: absolute;
 }
 
 .wallpaper {
@@ -139,7 +118,7 @@
   content: "";
   position: absolute;
   right: 40px;
-  bottom: 40px;
+  bottom: calc(var(--g, 64px) + 20px);
   width: 180px;
   height: 14px;
   background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.12) 0 6px, transparent 6px 12px);
@@ -298,75 +277,39 @@
   color: rgba(255, 255, 255, 0.7);
 }
 
-.bootMark {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-
-.bootMark img {
-  height: 54px;
-  width: auto;
-}
-
-.bootMark span {
-  font-size: 76px;
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 1;
-}
-
-.boot[data-on] .bootMark {
-  animation: wipeIn 1100ms var(--ease-io) 500ms both;
-}
-
-.boot[data-on] .quote,
-.boot[data-on] .bootMeta {
-  animation: fadeUp 700ms var(--ease) 1100ms both;
-}
-
-@keyframes wipeIn {
-  from {
-    clip-path: inset(0 100% 0 0);
-    filter: blur(8px);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-    filter: blur(0);
-  }
-}
-
-.bootBar {
-  width: 220px;
-  height: 8px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
-}
-
-.bootBar span {
-  display: block;
-  height: 100%;
-  width: 100%;
-  transform-origin: 0 50%;
-  transform: scaleX(0);
-  background: repeating-linear-gradient(-45deg, #fff 0 4px, transparent 4px 8px);
-}
-
-.boot[data-on] .bootBar span {
-  animation: fill 1700ms cubic-bezier(0.3, 0.6, 0.4, 1) 600ms both;
-}
-
 @keyframes fill {
   to {
     transform: scaleX(1);
   }
 }
 
-.bootMeta {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.2em;
-  color: rgba(255, 255, 255, 0.45);
-  text-transform: uppercase;
+.bootLogo {
+  height: 104px;
+  width: auto;
+  opacity: 0;
+}
+
+.boot[data-on] .bootLogo {
+  animation: logoOn 2400ms var(--ease) 200ms both;
+}
+
+/* Soft focus pull, a slow settle, then a breath before the password screen */
+@keyframes logoOn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+    filter: blur(10px);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.02);
+    filter: blur(0) drop-shadow(0 0 24px rgba(255, 255, 255, 0.18));
+  }
 }
 
 /* ── Menu bar ── */
@@ -2680,8 +2623,7 @@
     transition: opacity 400ms ease;
   }
 
-  .screen[data-lid],
-  .screen[data-lid]::after {
+  .screen[data-on] {
     animation: none;
   }
 
