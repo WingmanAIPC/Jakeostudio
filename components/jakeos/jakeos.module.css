@@ -873,7 +873,7 @@
   background: #fff;
 }
 
-.page img.pg {
+.page .pg {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -883,7 +883,7 @@
     transform 1600ms var(--ease);
 }
 
-.page img.pg[data-on] {
+.page .pg[data-on] {
   opacity: 1;
   transform: none;
   z-index: 1;
@@ -894,7 +894,8 @@
   animation: fadeUp 500ms var(--ease) both;
 }
 
-.page img {
+.page img,
+.page video {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -903,20 +904,19 @@
   transform-origin: 50% 0;
 }
 
-.browser[data-run] .page img.pg[data-on] {
-  animation: kenburns 7000ms var(--ease) both;
+.browser[data-run] .page .pg[data-on] {
+  animation: focusIn 1400ms var(--ease) both;
 }
 
-@keyframes kenburns {
+/* The recordings already move, so they only sharpen in */
+@keyframes focusIn {
   from {
-    transform: scale(1.08);
+    transform: scale(1.04);
     filter: blur(4px);
   }
-  30% {
-    filter: blur(0);
-  }
   to {
-    transform: scale(1);
+    transform: none;
+    filter: blur(0);
   }
 }
 
@@ -2092,7 +2092,8 @@
   background: #0d0d0f;
 }
 
-.remote img {
+.remote img,
+.remote video {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -2113,8 +2114,8 @@
   color: rgba(255, 255, 255, 0.7);
 }
 
-.remote[data-run] img {
-  animation: kenburns 8000ms var(--ease) 1600ms both;
+.remote[data-run] video {
+  animation: focusIn 1400ms var(--ease) 1600ms both;
 }
 
 .remote[data-run] .remoteVeil {

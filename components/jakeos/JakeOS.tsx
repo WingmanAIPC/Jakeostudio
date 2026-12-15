@@ -193,6 +193,9 @@ export default function JakeOS() {
   /** Sub-step inside a scene (tab flips), counted in BEAT_MS */
   const [beat, setBeat] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
+  /** Site recordings in the browser, and the JSI recording in Screen Sharing */
+  const siteVids = useRef<Partial<Record<SiteKey, HTMLVideoElement | null>>>({});
+  const remoteVid = useRef<HTMLVideoElement>(null);
 
   const running = mounted && playing && !done && inView && docVisible;
 
@@ -359,6 +362,8 @@ export default function JakeOS() {
         ? "jgmma"
         : "inspections";
   const videoLive = is("motionOut", "spaces") && running;
+  const browserShown = (poseFor(layout, scene, "browser")[3] ?? 1) > 0;
+  const remoteLive = is("remote") && running;
   let activeRail: (typeof RAIL)[number] | null = null;
   if (scene !== OUTRO_INDEX)
     for (let k = 0; k < RAIL.length; k++) if (scene >= RAIL[k].scene) activeRail = RAIL[k];
@@ -393,6 +398,38 @@ export default function JakeOS() {
       v.pause();
     }
   }, [videoLive]);
+
+  /* Site recordings: rewind when a site comes up, play only the one on screen */
+  useEffect(() => {
+    const v = siteVids.current[site];
+    if (v && v.readyState > 0) v.currentTime = 0;
+  }, [site, run]);
+
+  useEffect(() => {
+    SITE_ORDER.forEach((k) => {
+      const v = siteVids.current[k];
+      if (!v) return;
+      if (k === site && browserShown && running) {
+        const p = v.play();
+        if (p && typeof p.catch === "function") p.catch(() => undefined);
+      } else {
+        v.pause();
+      }
+    });
+  }, [site, browserShown, running]);
+
+  /* JSI recording: starts from the top each time the session connects */
+  useEffect(() => {
+    const v = remoteVid.current;
+    if (!v) return;
+    if (remoteLive) {
+      if (v.readyState > 0) v.currentTime = 0;
+      const p = v.play();
+      if (p && typeof p.catch === "function") p.catch(() => undefined);
+    } else {
+      v.pause();
+    }
+  }, [remoteLive]);
 
   /** Phone screen per scene */
   const phoneScreen = is("appTool")
@@ -644,13 +681,20 @@ export default function JakeOS() {
                   </div>
                   <div className={styles.page}>
                     {SITE_ORDER.map((k) => (
-                      <img
+                      <video
                         key={k}
-                        src={A.sites[k].src}
-                        alt=""
-                        decoding="async"
+                        ref={(el) => {
+                          siteVids.current[k] = el;
+                        }}
+                        src={A.sites[k].video}
+                        poster={A.sites[k].poster}
                         className={styles.pg}
                         data-on={k === site ? "" : undefined}
+                        muted
+                        playsInline
+                        loop={A.sites[k].loop}
+                        preload="none"
+                        aria-hidden
                       />
                     ))}
                   </div>
@@ -699,7 +743,15 @@ export default function JakeOS() {
                   className={styles.remoteWin}
                 >
                   <div className={styles.remote} data-run={is("remote") ? "" : undefined}>
-                    <img src={A.remote.src} alt="" decoding="async" />
+                    <video
+                      ref={remoteVid}
+                      src={A.remote.video}
+                      poster={A.remote.poster}
+                      muted
+                      playsInline
+                      preload="none"
+                      aria-hidden
+                    />
                     <span className={styles.remoteVeil}>
                       <span className={styles.welcomeSpin} /> Connecting to Studio Mac&hellip;
                     </span>

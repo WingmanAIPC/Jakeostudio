@@ -37,21 +37,61 @@ export const JAKEOS_ASSETS = {
     current: true,
   },
 
-  /** Browser pages (real frames from lib/showcase.ts) */
+  /**
+   * Browser pages. `video` is a scroll recording of the live site, made for the
+   * 1040×548 page area (1280×674, no audio). `src` is the still fallback.
+   * JGMMA's admin needs a member sign-in, so its clip is cut from the existing
+   * sample-data promo rather than recorded live.
+   */
   sites: {
     inspections: {
       tab: "513 Home Inspections",
       url: "513-home-inspections.vercel.app",
       src: "/showcase/513-inspections-thumb.jpg",
+      video: "/jakeos/sites/inspections.mp4",
+      poster: "/jakeos/sites/inspections-poster.jpg",
+      loop: false,
     },
-    safi: { tab: "Safi Wine Bar", url: "safi-remodel.vercel.app", src: "/showcase/safi-thumb.jpg" },
-    biro: { tab: "Biro Sales", url: "birolabels.com", src: "/showcase/biro-storefront-thumb.jpg" },
-    chicken: { tab: "CM Chicken", url: "cm-chicken-eta.vercel.app", src: "/showcase/cm-chicken-thumb.jpg" },
-    jgmma: { tab: "JGMMA Admin", url: "jgmma-web.vercel.app/admin", src: "/showcase/jgmma-thumb.jpg" },
+    safi: {
+      tab: "Safi Wine Bar",
+      url: "safi-remodel.vercel.app",
+      src: "/showcase/safi-thumb.jpg",
+      video: "/jakeos/sites/safi.mp4",
+      poster: "/jakeos/sites/safi-poster.jpg",
+      loop: false,
+    },
+    biro: {
+      tab: "Biro Sales",
+      url: "birolabels.com",
+      src: "/showcase/biro-storefront-thumb.jpg",
+      video: "/jakeos/sites/biro.mp4",
+      poster: "/jakeos/sites/biro-poster.jpg",
+      loop: false,
+    },
+    chicken: {
+      tab: "CM Chicken",
+      url: "cm-chicken-eta.vercel.app",
+      src: "/showcase/cm-chicken-thumb.jpg",
+      video: "/jakeos/sites/chicken.mp4",
+      poster: "/jakeos/sites/chicken-poster.jpg",
+      loop: false,
+    },
+    jgmma: {
+      tab: "JGMMA Admin",
+      url: "jgmma-web.vercel.app/admin",
+      src: "/showcase/jgmma-thumb.jpg",
+      video: "/jakeos/sites/jgmma.mp4",
+      poster: "/jakeos/sites/jgmma-poster.jpg",
+      loop: true,
+    },
   },
 
-  /** Remote-control chapter */
-  remote: { src: "/showcase/jsi-cabinetry-thumb.jpg" },
+  /** Remote-control chapter: scroll recording of the live JSI site */
+  remote: {
+    src: "/showcase/jsi-cabinetry-thumb.jpg",
+    video: "/jakeos/sites/jsi.mp4",
+    poster: "/jakeos/sites/jsi-poster.jpg",
+  },
 
   /** Motion chapter */
   motion: {
