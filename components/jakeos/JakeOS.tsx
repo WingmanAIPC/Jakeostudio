@@ -565,7 +565,7 @@ export default function JakeOS() {
               <Chrome
                 title={
                   <>
-                    <span className={styles.run}>▶</span> WingmanPro › iPhone 17 Pro
+                    <span className={styles.run}>▶</span> WingmanPro › iPhone 18 Pro
                   </>
                 }
                 right={

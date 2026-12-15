@@ -26,10 +26,10 @@ export const JAKEOS_ASSETS = {
   headshot: null as string | null,
 
   /**
-   * INTERIM — these are the Wingman redesign captures committed to the
-   * WingmanPro-iOS repo on Nov 20, 2026 (docs/redesign). They are NOT the
-   * current MacBook build. Replace with fresh simulator captures
-   * (1206×2622 PNG/JPG, iPhone 17 Pro, status bar 9:41) at the same paths.
+   * Current local Wingman 2.5 (2) build, captured in the iOS Simulator
+   * (iPhone 18 Pro, 1206×2622, status bar 9:41) via the app's Design Lab, so
+   * every screen shows sample data only. Full set of stills and recordings:
+   * wingman-portfolio-captures/ in the local Jakeostudio folder.
    */
   wingman: {
     splash: "/jakeos/wingman/splash.jpg",
@@ -39,7 +39,7 @@ export const JAKEOS_ASSETS = {
       "/jakeos/wingman/chat-reply.jpg",
     ],
     /** Set true once the files above are current-build captures */
-    current: false,
+    current: true,
   },
 
   /** Web outcome (real, from lib/showcase.ts) */
