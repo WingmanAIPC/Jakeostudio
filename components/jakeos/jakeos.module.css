@@ -163,8 +163,8 @@
   top: 0;
   transform-origin: 0 0;
   transition:
-    transform 1100ms var(--ease),
-    opacity 650ms ease;
+    transform 1400ms var(--ease),
+    opacity 800ms ease;
   will-change: transform, opacity;
   pointer-events: none;
 }
@@ -848,7 +848,7 @@
 }
 
 .term[data-run] .line {
-  animation: lineIn 380ms var(--ease) var(--d) both;
+  animation: lineIn 500ms var(--ease) var(--d) both;
 }
 
 /* ── Browser ── */
@@ -924,9 +924,31 @@
 }
 
 .page {
+  position: relative;
   height: calc(100% - 82px);
   overflow: hidden;
   background: #fff;
+}
+
+.page img.pg {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.035);
+  transition:
+    opacity 700ms ease,
+    transform 1600ms var(--ease);
+}
+
+.page img.pg[data-on] {
+  opacity: 1;
+  transform: none;
+  z-index: 1;
+}
+
+.urlText {
+  display: inline-block;
+  animation: fadeUp 500ms var(--ease) both;
 }
 
 .page img {
@@ -938,8 +960,8 @@
   transform-origin: 50% 0;
 }
 
-.browser[data-run] .page img {
-  animation: kenburns 2800ms var(--ease) both;
+.browser[data-run] .page img.pg[data-on] {
+  animation: kenburns 7000ms var(--ease) both;
 }
 
 @keyframes kenburns {
@@ -986,11 +1008,11 @@
 }
 
 .build[data-run] > span:first-child {
-  animation: buildA 1700ms linear both;
+  animation: buildA 4200ms linear both;
 }
 
 .build[data-run] > span:last-child {
-  animation: fadeUp 400ms var(--ease) 1700ms both;
+  animation: fadeUp 500ms var(--ease) 4200ms both;
 }
 
 @keyframes buildA {
@@ -1123,13 +1145,14 @@
 
 .phone[data-screen="splash"] .scrSplash,
 .phone[data-screen="home"] .scr[data-first],
-.phone[data-screen="airdrop"] .scrPoster {
+.phone[data-screen="airdrop"] .scrPoster,
+.phone[data-screen="last"] .scr[data-last] {
   opacity: 1;
 }
 
 .phone[data-screen="cycle"] .scr {
   opacity: 1;
-  animation: push 620ms var(--ease-io) calc(var(--i) * 900ms + 120ms) both;
+  animation: push 800ms var(--ease-io) calc(var(--i) * 3000ms + 300ms) both;
   z-index: calc(var(--i) + 1);
 }
 
@@ -1175,7 +1198,7 @@
 }
 
 .phone[data-screen="airdrop"] .airdropSheet {
-  animation: sheetUp 600ms var(--ease) 1500ms both;
+  animation: sheetUp 700ms var(--ease) 3000ms both;
 }
 
 @keyframes sheetUp {
@@ -1266,15 +1289,15 @@
 }
 
 .canvas[data-run] .board {
-  animation: fadeUp 600ms var(--ease) calc(var(--i) * 90ms) both;
+  animation: fadeUp 700ms var(--ease) calc(var(--i) * 220ms + 200ms) both;
 }
 
 .canvas[data-run] .select {
-  animation: selectIn 300ms ease 1100ms both;
+  animation: selectIn 400ms ease 2400ms both;
 }
 
 .canvas[data-run] .board[data-pick] img {
-  animation: lift 500ms var(--ease) 1250ms both;
+  animation: lift 700ms var(--ease) 2700ms both;
 }
 
 @keyframes selectIn {
@@ -1313,7 +1336,7 @@
 }
 
 .poster[data-run] img {
-  animation: unclip 1000ms var(--ease) both;
+  animation: unclip 1600ms var(--ease) both;
 }
 
 @keyframes unclip {
@@ -1412,7 +1435,7 @@
 }
 
 .toast[data-run] .ring circle:last-child {
-  animation: ringFill 1300ms var(--ease) 300ms both;
+  animation: ringFill 2600ms var(--ease) 400ms both;
 }
 
 @keyframes ringFill {
@@ -1428,7 +1451,7 @@
 
 .spaceLabel {
   position: absolute;
-  transform: translateX(-50%);
+  translate: -50% 0;
   font-family: var(--mono);
   font-size: 12px;
   letter-spacing: 0.12em;
@@ -1443,7 +1466,7 @@
 }
 
 .spaces[data-run] .spaceLabel {
-  animation: fadeUp 600ms var(--ease) calc(var(--i) * 120ms + 300ms) both;
+  animation: fadeUp 800ms var(--ease) calc(var(--i) * 200ms + 600ms) both;
 }
 
 /* ── Agent prompt bar ── */
@@ -1697,6 +1720,748 @@
   animation-delay: 760ms;
 }
 
+/* ── Login ── */
+
+.login {
+  position: absolute;
+  inset: 0;
+  z-index: 48;
+  opacity: 0;
+  transform: translateY(-28px) scale(0.98);
+  transition:
+    opacity 900ms ease,
+    transform 1400ms var(--ease);
+  pointer-events: none;
+}
+
+.login[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+.loginClock {
+  position: absolute;
+  left: 50%;
+  top: 110px;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.loginDate {
+  font-size: 18px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.loginTime {
+  font-size: 104px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.loginUser {
+  position: absolute;
+  left: 50%;
+  top: 380px;
+  translate: -50% 0;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.loginAvatar {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: #1a1a1d;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.8);
+}
+
+.loginAvatar > .portraitImg,
+.loginAvatar > .portraitPh {
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.loginScan {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    linear-gradient(180deg, transparent 0 46%, rgba(255, 90, 31, 0.55) 50%, transparent 54%) 0 -140px / 100% 100% no-repeat,
+    radial-gradient(rgba(255, 255, 255, 0.5) 1px, transparent 1.4px) 0 0 / 6px 6px;
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+
+.loginRing {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 140px;
+  height: 140px;
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 2;
+  stroke-dasharray: 428;
+  stroke-dashoffset: 428;
+  transform: rotate(-90deg);
+}
+
+.loginName {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.pw {
+  position: relative;
+  width: 220px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  padding: 0 5px 0 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.pwHint {
+  position: absolute;
+  left: 16px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.pwDots {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+}
+
+.pwDots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+}
+
+.pwGo {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 13px;
+}
+
+.welcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+  opacity: 0;
+}
+
+.welcomeSpin {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  animation: spin 900ms linear infinite;
+}
+
+.loginFoot {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  translate: -50% 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.4);
+  white-space: nowrap;
+}
+
+.loginUser[data-run] .loginAvatar {
+  animation: pop 900ms var(--ease) 300ms both;
+}
+
+.loginUser[data-run] .loginScan {
+  animation: avatarScan 1800ms var(--ease-io) 700ms both;
+}
+
+.loginUser[data-run] .loginRing {
+  animation: ringDraw 1800ms var(--ease) 700ms both;
+}
+
+.loginUser[data-run] .loginName {
+  animation: fadeUp 800ms var(--ease) 700ms both;
+}
+
+.loginUser[data-run] .pw {
+  animation:
+    fadeUp 800ms var(--ease) 700ms both,
+    pwOut 600ms var(--ease) 5000ms forwards;
+}
+
+.loginUser[data-run] .pwHint {
+  animation: hide 200ms linear 1850ms both;
+}
+
+.loginUser[data-run] .pwDots i {
+  animation: dotIn 160ms ease calc(var(--i) * 190ms + 2000ms) both;
+}
+
+.loginUser[data-run] .pwGo {
+  animation: press 500ms var(--ease) 4400ms both;
+}
+
+.loginUser[data-run] .welcome {
+  animation: fadeUp 700ms var(--ease) 5300ms both;
+}
+
+@keyframes avatarScan {
+  0% {
+    opacity: 0;
+    background-position:
+      0 -140px,
+      0 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    background-position:
+      0 140px,
+      0 0;
+  }
+}
+
+@keyframes ringDraw {
+  0% {
+    stroke-dashoffset: 428;
+    opacity: 1;
+  }
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.35;
+  }
+}
+
+@keyframes hide {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes dotIn {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes press {
+  0% {
+    transform: none;
+  }
+  40% {
+    transform: scale(0.86);
+    background: var(--acc);
+    color: #000;
+  }
+  100% {
+    transform: none;
+    background: #fff;
+    color: #000;
+  }
+}
+
+@keyframes pwOut {
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+
+.root[data-layout="port"] .loginTime {
+  font-size: 76px;
+}
+
+.root[data-layout="port"] .loginClock {
+  top: 100px;
+}
+
+/* ── Grok Build ── */
+
+.grok {
+  height: 100%;
+  padding: 22px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-size: 14px;
+}
+
+.grokAsk {
+  align-self: flex-end;
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.grokSteps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.grokSteps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgba(255, 255, 255, 0.82);
+  opacity: 0.25;
+}
+
+.check {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.3);
+}
+
+.check::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 3px;
+  width: 5px;
+  height: 9px;
+  border: solid #000;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  opacity: 0;
+}
+
+.grokDone {
+  margin-top: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: #4ade80;
+  opacity: 0;
+}
+
+.grok[data-run] .grokAsk {
+  animation: pop 600ms var(--ease) 200ms both;
+}
+
+.grok[data-run] .grokSteps li {
+  animation: stepOn 500ms var(--ease) var(--d) both;
+}
+
+.grok[data-run] .check {
+  animation: checkOn 400ms ease calc(var(--d) + 700ms) both;
+}
+
+.grok[data-run] .check::after {
+  animation: showIn 200ms ease calc(var(--d) + 800ms) both;
+}
+
+.grok[data-run] .grokDone {
+  animation: fadeUp 600ms var(--ease) 6600ms both;
+}
+
+@keyframes stepOn {
+  from {
+    opacity: 0.25;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes checkOn {
+  to {
+    background: #fff;
+    box-shadow: none;
+  }
+}
+
+@keyframes showIn {
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── Remote session ── */
+
+.liveDot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #4ade80;
+  vertical-align: 1px;
+}
+
+.remote {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: #0d0d0f;
+}
+
+.remote img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+  transform-origin: 50% 0;
+}
+
+.remoteVeil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #0d0d0f;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.remote[data-run] img {
+  animation: kenburns 8000ms var(--ease) 1600ms both;
+}
+
+.remote[data-run] .remoteVeil {
+  animation: hide 700ms ease 1600ms both;
+}
+
+/* ── Claude Duet ── */
+
+.duet {
+  height: 100%;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.duetMe {
+  align-self: flex-end;
+  max-width: 82%;
+  padding: 10px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--acc);
+  color: #000;
+  font-weight: 500;
+}
+
+.duetAi {
+  position: relative;
+  max-width: 90%;
+  padding: 12px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.duetText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.duetAi .typing {
+  position: absolute;
+  left: 14px;
+  top: 16px;
+}
+
+.duetChip {
+  align-self: flex-start;
+  padding: 5px 11px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.duet[data-run] .duetMe,
+.duet[data-run] .duetAi {
+  animation: pop 600ms var(--ease) var(--d) both;
+}
+
+.duet[data-run] .duetAi .typing {
+  animation: typingShow 1100ms linear calc(var(--d) + 100ms) both;
+}
+
+.duet[data-run] .duetText {
+  animation: fadeUp 600ms var(--ease) calc(var(--d) + 1200ms) both;
+}
+
+.duet[data-run] .duetChip {
+  animation: fadeUp 600ms var(--ease) var(--d) both;
+}
+
+/* ── After Effects ── */
+
+.ae {
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  background: #141416;
+}
+
+.aeComp {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: repeating-conic-gradient(#19191c 0 25%, #1e1e21 0 50%) 0 0 / 16px 16px;
+}
+
+.aeComp img {
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.aeSafe {
+  position: absolute;
+  inset: 22% 30%;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+}
+
+.aeTimeline {
+  position: relative;
+  padding: 10px 0;
+  overflow: hidden;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.aeRow {
+  height: 26px;
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  align-items: center;
+  padding-right: 18px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.aeRow > span:first-child {
+  padding-left: 18px;
+}
+
+.aeTrack {
+  position: relative;
+  height: 12px;
+}
+
+.aeTrack i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--i) * 8%);
+  right: calc((4 - var(--i)) * 5%);
+  border-radius: 3px;
+  background: hsl(calc(20 + var(--i) * 46), 70%, 58%);
+  opacity: 0.85;
+  transform-origin: 0 50%;
+}
+
+.aeHead {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 180px;
+  width: 2px;
+  background: var(--acc);
+}
+
+.aeRender {
+  display: grid;
+  grid-template-columns: 162px 1fr auto;
+  align-items: center;
+  gap: 16px;
+  height: 44px;
+  padding: 0 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.aeBar {
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.aeBar i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(-45deg, #fff 0 3px, rgba(255, 255, 255, 0.5) 3px 6px);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+
+.aeState {
+  position: relative;
+  min-width: 90px;
+  text-align: right;
+}
+
+.aeState > span:last-child {
+  position: absolute;
+  right: 0;
+  color: #4ade80;
+  opacity: 0;
+}
+
+.ae[data-run] .aeTrack i {
+  animation: barIn 700ms var(--ease) calc(var(--i) * 160ms + 300ms) both;
+}
+
+.ae[data-run] .aeHead {
+  animation: scrub 5600ms cubic-bezier(0.45, 0, 0.55, 1) 1200ms both;
+}
+
+.ae[data-run] .aeBar i {
+  animation: fill 5200ms cubic-bezier(0.3, 0.6, 0.4, 1) 1800ms both;
+}
+
+.ae[data-run] .aeState > span:first-child {
+  animation: hide 200ms linear 7000ms both;
+}
+
+.ae[data-run] .aeState > span:last-child {
+  animation: fadeUp 400ms var(--ease) 7000ms both;
+}
+
+@keyframes barIn {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes scrub {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(800px);
+  }
+}
+
+/* ── Player ── */
+
+.player {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #000;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 50px 110px -30px rgba(0, 0, 0, 0.9);
+}
+
+.playerBar {
+  flex: none;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.55);
+  background: #141417;
+}
+
+.playerVideo {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: cover;
+  display: block;
+  background: #000;
+}
+
+.playerCtl {
+  flex: none;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.playerFill {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+
+.player[data-run] .playerFill {
+  animation: fill 9000ms linear both;
+}
+
 /* ── Agent cursor ── */
 
 .cursor {
@@ -1705,7 +2470,7 @@
   top: 0;
   z-index: 60;
   transition:
-    transform 950ms var(--ease-hand),
+    transform 1200ms var(--ease-hand),
     opacity 400ms ease;
   pointer-events: none;
 }
@@ -1747,7 +2512,7 @@
   height: 28px;
   border-radius: 50%;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
-  animation: ripple 650ms ease-out 1000ms both;
+  animation: ripple 700ms ease-out 1250ms both;
 }
 
 @keyframes ripple {
@@ -1901,6 +2666,10 @@
   font-size: 9px;
   letter-spacing: 0.08em;
   padding-left: 4px;
+}
+
+.root[data-layout="port"] .railTick:not([data-active]) span {
+  opacity: 0;
 }
 
 /* ── Reduced motion: crossfades only ── */

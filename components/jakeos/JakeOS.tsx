@@ -11,6 +11,7 @@ import Link from "next/link";
 import { SiClaude, SiFigma, SiGooglechrome, SiXcode } from "react-icons/si";
 import {
   TbArrowDown,
+  TbArrowRight,
   TbBattery3,
   TbBrandAdobeAfterEffect,
   TbBrandAdobePhotoshop,
@@ -32,6 +33,7 @@ import {
   STAGE,
   cursorFor,
   poseFor,
+  sceneIndex,
   sceneIndexAt,
   type Layout,
   type WinId,
@@ -40,7 +42,6 @@ import { SITE_LOGO_HEADER_SRC } from "../../lib/siteNav";
 import { scrollToId } from "../../lib/scrollToId";
 import styles from "./jakeos.module.css";
 
-const SEEN_KEY = "jo_jakeos_seen";
 /** Shows asset-slot notes on local and preview builds, never on production */
 const SHOW_SLOT_NOTES = process.env.NEXT_PUBLIC_VERCEL_ENV !== "production";
 
@@ -57,8 +58,22 @@ const SIZE: Partial<Record<WinId, [number, number]>> = {
   canvas: [1000, 600],
   poster: [420, 615],
   airdrop: [340, 72],
+  grok: [640, 470],
+  remote: [1000, 600],
+  duet: [420, 500],
+  ae: [1040, 620],
+  player: [1000, 602],
   outro: [640, 420],
 };
+
+type SiteKey = keyof typeof A.sites;
+const SITE_ORDER: SiteKey[] = ["inspections", "safi", "biro", "chicken", "jgmma"];
+/** The client sites the agent flips through in webTabs, one per beat */
+const TAB_CYCLE: SiteKey[] = ["safi", "biro", "chicken"];
+const BEAT_MS = 2900;
+
+const MOTION_OUT = sceneIndex("motionOut");
+const DESIGN_OUT = sceneIndex("designOut");
 
 const DOCK: { label: string; icon: ReactNode }[] = [
   { label: "Chrome", icon: <SiGooglechrome /> },
@@ -81,7 +96,7 @@ function prefersReducedMotion() {
 
 const fmt = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));
-  return `00:${String(s).padStart(2, "0")}`;
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
 /* ───────────────────────── Small pieces ───────────────────────── */
@@ -94,7 +109,7 @@ function Typed({ text, run }: { text: string; run: boolean }) {
   }, [text, run]);
   useEffect(() => {
     if (!run || n >= text.length) return;
-    const t = window.setTimeout(() => setN((v) => v + 1), n === 0 ? 260 : 26);
+    const t = window.setTimeout(() => setN((v) => v + 1), n === 0 ? 500 : 42);
     return () => clearTimeout(t);
   }, [n, run, text]);
   return (
@@ -134,8 +149,9 @@ function Chrome({
 }
 
 function Portrait({ small = false }: { small?: boolean }) {
-  if (A.headshot) {
-    return <img src={A.headshot} alt="" className={styles.portraitImg} draggable={false} />;
+  const src = small ? (A.avatar ?? A.headshot) : A.headshot;
+  if (src) {
+    return <img src={src} alt="" className={styles.portraitImg} draggable={false} />;
   }
   // PLACEHOLDER — monogram until public/jakeos/headshot.jpg exists
   return (
@@ -169,18 +185,16 @@ export default function JakeOS() {
   /** Bumps on replay so one-shot animations (lid open) restart */
   const [run, setRun] = useState(0);
   const [clock, setClock] = useState("");
+  const [date, setDate] = useState("");
+  /** Sub-step inside a scene (tab flips), counted in BEAT_MS */
+  const [beat, setBeat] = useState(0);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const running = mounted && playing && !done && inView && docVisible;
 
-  /* First paint: decide whether to play or rest on the outro */
+  /* First paint: play the loop, or rest on the outro for reduced motion */
   useLayoutEffect(() => {
-    let seen = false;
-    try {
-      seen = !!sessionStorage.getItem(SEEN_KEY);
-    } catch {
-      /* private mode */
-    }
-    if (seen || prefersReducedMotion()) {
+    if (prefersReducedMotion()) {
       elapsed.current = JAKEOS_TOTAL_MS;
       setScene(OUTRO_INDEX);
       setDone(true);
@@ -223,10 +237,11 @@ export default function JakeOS() {
 
   /* Menu bar clock */
   useEffect(() => {
-    const tick = () =>
-      setClock(
-        new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
-      );
+    const tick = () => {
+      const now = new Date();
+      setClock(now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+      setDate(now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }));
+    };
     tick();
     const t = window.setInterval(tick, 15000);
     return () => clearInterval(t);
@@ -248,19 +263,19 @@ export default function JakeOS() {
       elapsed.current += Math.min(100, now - last);
       last = now;
       if (elapsed.current >= JAKEOS_TOTAL_MS) {
-        elapsed.current = JAKEOS_TOTAL_MS;
+        // Loop: close the lid and start the boot again
+        elapsed.current = 0;
+        setScene(0);
+        setBeat(0);
+        setRun((r) => r + 1);
         paintProgress();
-        setScene(OUTRO_INDEX);
-        setDone(true);
-        try {
-          sessionStorage.setItem(SEEN_KEY, "1");
-        } catch {
-          /* private mode */
-        }
+        raf = requestAnimationFrame(loop);
         return;
       }
       const idx = sceneIndexAt(elapsed.current);
+      const b = Math.floor((elapsed.current - SCENES[idx].at) / BEAT_MS);
       setScene((cur) => (cur === idx ? cur : idx));
+      setBeat((cur) => (cur === b ? cur : b));
       paintProgress();
       raf = requestAnimationFrame(loop);
     };
@@ -272,6 +287,7 @@ export default function JakeOS() {
     (idx: number) => {
       elapsed.current = SCENES[idx].at;
       setScene(idx);
+      setBeat(0);
       setDone(false);
       setPlaying(true);
       if (idx === 0) setRun((r) => r + 1);
@@ -284,11 +300,6 @@ export default function JakeOS() {
     elapsed.current = JAKEOS_TOTAL_MS;
     setScene(OUTRO_INDEX);
     setDone(true);
-    try {
-      sessionStorage.setItem(SEEN_KEY, "1");
-    } catch {
-      /* private mode */
-    }
     paintProgress();
   }, [paintProgress]);
 
@@ -302,11 +313,34 @@ export default function JakeOS() {
     return () => window.removeEventListener("keydown", onKey);
   }, [done, inView, skip]);
 
+  /* Operator Labs spot: restart on entering playback, play only while on screen */
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (scene === MOTION_OUT) {
+      try {
+        v.currentTime = 0;
+      } catch {
+        /* not loaded yet */
+      }
+    }
+  }, [scene]);
+
   const id = SCENES[scene].id;
   const st = STAGE[layout];
   const cur = SCENES[scene];
   const cursor = cursorFor(layout, scene);
   const is = (...ids: string[]) => ids.indexOf(id) !== -1;
+
+  /** Which client site the browser shows */
+  const site: SiteKey = is("webTabs")
+    ? TAB_CYCLE[Math.min(beat, TAB_CYCLE.length - 1)]
+    : is("dashTool")
+      ? "chicken"
+      : scene >= sceneIndex("dashOut") && !is("spaces", "outro")
+        ? "jgmma"
+        : "inspections";
+  const videoLive = is("motionOut", "spaces") && running;
   let activeRail: (typeof RAIL)[number] | null = null;
   if (scene !== OUTRO_INDEX)
     for (let k = 0; k < RAIL.length; k++) if (scene >= RAIL[k].scene) activeRail = RAIL[k];
@@ -331,6 +365,17 @@ export default function JakeOS() {
     };
   };
 
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (videoLive) {
+      const p = v.play();
+      if (p && typeof p.catch === "function") p.catch(() => undefined);
+    } else {
+      v.pause();
+    }
+  }, [videoLive]);
+
   /** Phone screen per scene */
   const phoneScreen = is("appTool")
     ? "splash"
@@ -338,19 +383,23 @@ export default function JakeOS() {
       ? "airdrop"
       : is("appOut")
         ? "cycle"
-        : "home";
+        : is("appNotes")
+          ? "last"
+          : "home";
 
   const spacesLabels =
     layout === "land"
       ? [
-          { n: 1, t: "WEB", x: 258, y: 262 },
-          { n: 2, t: "iOS", x: 715, y: 238 },
-          { n: 3, t: "DESIGN", x: 1179, y: 238 },
+          { n: 1, t: "WEB", x: 180, y: 250 },
+          { n: 2, t: "iOS", x: 540, y: 250 },
+          { n: 3, t: "DESIGN", x: 900, y: 250 },
+          { n: 4, t: "MOTION", x: 1260, y: 250 },
         ]
       : [
-          { n: 1, t: "WEB", x: 215, y: 92 },
-          { n: 2, t: "iOS", x: 215, y: 322 },
-          { n: 3, t: "DESIGN", x: 215, y: 582 },
+          { n: 1, t: "WEB", x: 215, y: 95 },
+          { n: 2, t: "iOS", x: 115, y: 320 },
+          { n: 3, t: "DESIGN", x: 283, y: 320 },
+          { n: 4, t: "MOTION", x: 215, y: 585 },
         ];
 
   return (
@@ -386,7 +435,7 @@ export default function JakeOS() {
             }}
             aria-hidden
           >
-            <div className={styles.wallpaper} data-dim={is("boot", "hello", "outro") ? "" : undefined} />
+            <div className={styles.wallpaper} data-dim={is("boot", "login", "hello", "outro") ? "" : undefined} />
 
             {/* ── Boot ── */}
             <div className={styles.boot} data-on={is("boot") ? "" : undefined}>
@@ -399,6 +448,39 @@ export default function JakeOS() {
                 <span />
               </div>
               <span className={styles.bootMeta}>c/o JAKEOSTUDIO &nbsp;·&nbsp; v26.12</span>
+            </div>
+
+            {/* ── Login: Jake's photo is the account picture ── */}
+            <div className={styles.login} data-on={is("login") ? "" : undefined}>
+              <div className={styles.loginClock}>
+                <span className={styles.loginDate}>{date}</span>
+                <span className={styles.loginTime}>{clock}</span>
+              </div>
+              <div className={styles.loginUser} data-run={is("login") ? "" : undefined}>
+                <span className={styles.loginAvatar}>
+                  <Portrait small />
+                  <span className={styles.loginScan} />
+                  <svg viewBox="0 0 140 140" className={styles.loginRing} aria-hidden>
+                    <circle cx="70" cy="70" r="68" />
+                  </svg>
+                </span>
+                <b className={styles.loginName}>Jake Owens</b>
+                <span className={styles.pw}>
+                  <span className={styles.pwHint}>Enter Password</span>
+                  <span className={styles.pwDots}>
+                    {Array.from({ length: 10 }, (_, i) => (
+                      <i key={i} style={{ "--i": i } as CSSProperties} />
+                    ))}
+                  </span>
+                  <span className={styles.pwGo}>
+                    <TbArrowRight />
+                  </span>
+                </span>
+                <span className={styles.welcome}>
+                  <span className={styles.welcomeSpin} /> Welcome back, Jake
+                </span>
+              </div>
+              <span className={styles.loginFoot}>&ldquo;JAKEOS&rdquo; &nbsp;·&nbsp; Touch ID or Enter Password</span>
             </div>
 
             {/* ── Menu bar ── */}
@@ -474,7 +556,7 @@ export default function JakeOS() {
             {/* ── Hello: assistant bubbles ── */}
             <div className={`${styles.win} ${styles.bubbles}`} style={win("bubbles", 6)}>
               <div data-run={is("hello") ? "" : undefined} className={styles.bubbleStack}>
-                <div className={styles.bubble} style={{ "--d": "300ms" } as CSSProperties}>
+                <div className={styles.bubble} style={{ "--d": "600ms" } as CSSProperties}>
                   <span className={styles.typing}>
                     <i />
                     <i />
@@ -482,7 +564,7 @@ export default function JakeOS() {
                   </span>
                   <span className={styles.bubbleText}>Hi, I&rsquo;m Jake.</span>
                 </div>
-                <div className={styles.bubble} style={{ "--d": "1500ms" } as CSSProperties}>
+                <div className={styles.bubble} style={{ "--d": "2600ms" } as CSSProperties}>
                   <span className={styles.typing}>
                     <i />
                     <i />
@@ -490,14 +572,14 @@ export default function JakeOS() {
                   </span>
                   <span className={styles.bubbleText}>I design, build, and direct.</span>
                 </div>
-                <div className={styles.chips} style={{ "--d": "2700ms" } as CSSProperties}>
+                <div className={styles.chips} style={{ "--d": "4400ms" } as CSSProperties}>
                   {["Design", "Web", "iOS", "Film"].map((c, i) => (
                     <span key={c} style={{ "--i": i } as CSSProperties}>
                       {c}
                     </span>
                   ))}
                 </div>
-                <div className={styles.nameTag} style={{ "--d": "3200ms" } as CSSProperties}>
+                <div className={styles.nameTag} style={{ "--d": "5400ms" } as CSSProperties}>
                   <b>JAKE OWENS</b>
                   <span>&ldquo;CREATIVE TECHNOLOGIST&rdquo;</span>
                 </div>
@@ -525,7 +607,7 @@ export default function JakeOS() {
                       key={i}
                       className={styles.line}
                       data-k={k}
-                      style={{ "--d": `${250 + i * 300}ms` } as CSSProperties}
+                      style={{ "--d": `${400 + i * 800}ms` } as CSSProperties}
                     >
                       {t}
                     </div>
@@ -534,30 +616,89 @@ export default function JakeOS() {
               </Chrome>
             </div>
 
-            {/* ── 01 Web: browser outcome ── */}
+            {/* ── 01 Web: browser (client sites, JGMMA admin) ── */}
             <div className={`${styles.win}`} style={win("browser", 12)}>
-              <div className={styles.browser} data-run={is("webOut") ? "" : undefined}>
+              <div className={styles.browser} data-run={is("webOut", "dashOut") ? "" : undefined}>
                 <div className={styles.tabs}>
                   <span className={styles.lights}>
                     <i />
                     <i />
                     <i />
                   </span>
-                  {A.web.tabs.map((t, i) => (
-                    <span key={t} className={styles.tab} data-active={i === 0 ? "" : undefined}>
-                      {t}
+                  {SITE_ORDER.map((k) => (
+                    <span key={k} className={styles.tab} data-active={k === site ? "" : undefined}>
+                      {A.sites[k].tab}
                     </span>
                   ))}
                 </div>
                 <div className={styles.urlRow}>
                   <span className={styles.url}>
-                    <i /> {A.web.url}
+                    <i /> <span key={site} className={styles.urlText}>{A.sites[site].url}</span>
                   </span>
                 </div>
                 <div className={styles.page}>
-                  <img src={A.web.hero} alt="" decoding="async" />
+                  {SITE_ORDER.map((k) => (
+                    <img
+                      key={k}
+                      src={A.sites[k].src}
+                      alt=""
+                      decoding="async"
+                      className={styles.pg}
+                      data-on={k === site ? "" : undefined}
+                    />
+                  ))}
                 </div>
               </div>
+            </div>
+
+            {/* ── 02 Software: Grok Build ── */}
+            <div className={`${styles.win}`} style={win("grok", 11)}>
+              <Chrome
+                title="Grok Build — jgmma"
+                right={<span className={styles.pill}>Grok Build</span>}
+                className={styles.grokWin}
+              >
+                <div className={styles.grok} data-run={is("dashTool") ? "" : undefined}>
+                  <div className={styles.grokAsk}>
+                    Build JGMMA&rsquo;s front desk: pickups, members, leaderboard.
+                  </div>
+                  <ol className={styles.grokSteps}>
+                    {[
+                      "Schema: members, orders, check-ins",
+                      "Pickup board: to pull, ready, done",
+                      "Member win-back list",
+                      "Leaderboard",
+                      "Deploy preview",
+                    ].map((t, i) => (
+                      <li key={t} style={{ "--d": `${700 + i * 1100}ms` } as CSSProperties}>
+                        <span className={styles.check} />
+                        {t}
+                      </li>
+                    ))}
+                  </ol>
+                  <span className={styles.grokDone}>Preview ready &nbsp;·&nbsp; jgmma-web.vercel.app</span>
+                </div>
+              </Chrome>
+            </div>
+
+            {/* ── 02 Software: remote session to the studio Mac ── */}
+            <div className={`${styles.win}`} style={win("remote", 11)}>
+              <Chrome
+                title="Screen Sharing — Studio Mac"
+                right={
+                  <span className={styles.pill}>
+                    <i className={styles.liveDot} /> Connected
+                  </span>
+                }
+                className={styles.remoteWin}
+              >
+                <div className={styles.remote} data-run={is("remote") ? "" : undefined}>
+                  <img src={A.remote.src} alt="" decoding="async" />
+                  <span className={styles.remoteVeil}>
+                    <span className={styles.welcomeSpin} /> Connecting to Studio Mac&hellip;
+                  </span>
+                </div>
+              </Chrome>
             </div>
 
             {/* ── 02 iOS: Xcode ── */}
@@ -626,7 +767,7 @@ export default function JakeOS() {
                       <span
                         key={i}
                         className={styles.codeLine}
-                        style={{ "--d": `${120 + i * 110}ms` } as CSSProperties}
+                        style={{ "--d": `${300 + i * 260}ms` } as CSSProperties}
                       >
                         <b>{i + 1}</b>
                         {l}
@@ -650,6 +791,7 @@ export default function JakeOS() {
                       decoding="async"
                       className={styles.scr}
                       data-first={i === 0 ? "" : undefined}
+                      data-last={i === A.wingman.screens.length - 1 ? "" : undefined}
                       style={{ "--i": i } as CSSProperties}
                     />
                   ))}
@@ -669,6 +811,32 @@ export default function JakeOS() {
                   </span>
                 )}
               </div>
+            </div>
+
+            {/* ── 03 iOS: Claude Duet drafts the release notes ── */}
+            <div className={`${styles.win}`} style={win("duet", 15)}>
+              <Chrome title="Claude Duet" className={styles.duetWin}>
+                <div className={styles.duet} data-run={is("appNotes") ? "" : undefined}>
+                  <div className={styles.duetMe} style={{ "--d": "300ms" } as CSSProperties}>
+                    Draft the Wingman 2.5 release notes.
+                  </div>
+                  <div className={styles.duetAi} style={{ "--d": "1600ms" } as CSSProperties}>
+                    <span className={styles.typing}>
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <span className={styles.duetText}>
+                      <b>Wingman 2.5</b>
+                      <span>Home brings your daily insight, check-in and EQ profile together.</span>
+                      <span>Chat remembers your recent conversations.</span>
+                    </span>
+                  </div>
+                  <span className={styles.duetChip} style={{ "--d": "4200ms" } as CSSProperties}>
+                    Draft ready
+                  </span>
+                </div>
+              </Chrome>
             </div>
 
             {/* ── 03 Design: canvas ── */}
@@ -730,6 +898,72 @@ export default function JakeOS() {
               </div>
             </div>
 
+            {/* ── 05 Motion: After Effects ── */}
+            <div className={`${styles.win}`} style={win("ae", 11)}>
+              <Chrome
+                title="operator-labs-spot.aep"
+                right={<span className={styles.pill}>After Effects</span>}
+                className={styles.aeWin}
+              >
+                <div className={styles.ae} data-run={is("motionTool") ? "" : undefined}>
+                  <div className={styles.aeComp}>
+                    <img src={A.motion.still} alt="" decoding="async" />
+                    <span className={styles.aeSafe} />
+                  </div>
+                  <div className={styles.aeTimeline}>
+                    {["Asterisk mark", "Type: INTRODUCING", "Grid glyphs", "Camera", "Music"].map(
+                      (l, i) => (
+                        <div key={l} className={styles.aeRow} style={{ "--i": i } as CSSProperties}>
+                          <span>{l}</span>
+                          <span className={styles.aeTrack}>
+                            <i />
+                          </span>
+                        </div>
+                      ),
+                    )}
+                    <span className={styles.aeHead} />
+                  </div>
+                  <div className={styles.aeRender}>
+                    <span>Render Queue</span>
+                    <span className={styles.aeBar}>
+                      <i />
+                    </span>
+                    <span className={styles.aeState}>
+                      <span>Rendering&hellip;</span>
+                      <span>Done</span>
+                    </span>
+                  </div>
+                </div>
+              </Chrome>
+            </div>
+
+            {/* ── 05 Motion: playback ── */}
+            <div className={`${styles.win}`} style={win("player", 13)}>
+              <div className={styles.player} data-run={is("motionOut") ? "" : undefined}>
+                <div className={styles.playerBar}>
+                  <span className={styles.lights}>
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <span className={styles.title}>Operator Labs — Launch Spot.mp4</span>
+                </div>
+                <video
+                  ref={videoRef}
+                  className={styles.playerVideo}
+                  src={scene >= DESIGN_OUT ? A.motion.video : undefined}
+                  poster={A.motion.poster}
+                  muted
+                  playsInline
+                  loop
+                  preload="none"
+                />
+                <div className={styles.playerCtl}>
+                  <span className={styles.playerFill} />
+                </div>
+              </div>
+            </div>
+
             {/* ── Spaces (every desktop) ── */}
             <div
               className={`${styles.win} ${styles.spaces}`}
@@ -750,7 +984,7 @@ export default function JakeOS() {
             {/* ── Agent prompt bar ── */}
             <div className={`${styles.win}`} style={win("prompt", 35)}>
               <div className={styles.prompt}>
-                <span className={styles.promptOrb} data-busy={is("webTool", "appTool") ? "" : undefined} />
+                <span className={styles.promptOrb} data-busy={is("webTool", "dashTool", "appTool", "motionTool") ? "" : undefined} />
                 <span className={styles.promptText}>
                   <Typed text={cur.prompt ?? ""} run={running} />
                 </span>
@@ -765,10 +999,14 @@ export default function JakeOS() {
                   key={d.label}
                   className={styles.dockItem}
                   data-open={
+                    (i === 0 && is("webOut", "webTabs", "dashOut", "spaces")) ||
                     (i === 1 && is("webTool", "webOut")) ||
-                    (i === 0 && is("webOut", "spaces")) ||
+                    (i === 2 && is("dashTool", "dashOut")) ||
                     (i === 3 && is("appTool", "appOut")) ||
-                    (i === 4 && is("designTool", "designOut", "spaces"))
+                    (i === 4 && is("designTool", "designOut", "spaces")) ||
+                    (i === 6 && is("motionTool", "motionOut", "spaces")) ||
+                    (i === 7 && is("appNotes")) ||
+                    (i === 8 && is("remote", "appTool"))
                       ? ""
                       : undefined
                   }
@@ -788,7 +1026,7 @@ export default function JakeOS() {
                   <br />
                   OWENS
                 </h2>
-                <p className={styles.outroLine}>Design, web, iOS and film. Built with AI, finished by hand.</p>
+                <p className={styles.outroLine}>Design, web, iOS and motion. Built with AI, finished by hand.</p>
                 <div className={styles.outroCtas}>
                   <button
                     type="button"
@@ -832,7 +1070,7 @@ export default function JakeOS() {
       {/* ── HUD: progress, chapters, controls ── */}
       <div className={styles.hud}>
         <span className={styles.hudTime}>
-          <span ref={timeRef}>00:00</span> / {fmt(JAKEOS_TOTAL_MS)}
+          <span ref={timeRef}>0:00</span> / {fmt(JAKEOS_TOTAL_MS)}
         </span>
         <div className={styles.rail}>
           <span className={styles.railTrack}>
