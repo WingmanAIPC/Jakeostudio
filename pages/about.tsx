@@ -1,52 +1,45 @@
 import React from "react";
-import Head from "next/head";
-import HeaderFloatingBar, { MobileHeader } from "../components/HeaderFloatingBar";
-import PrimaryNavCluster from "../components/PrimaryNavCluster";
+import type { GetStaticProps } from "next";
 import AboutHero from "../components/about/AboutHero";
 import Statement from "../components/about/Statement";
 import Story from "../components/about/Story";
 import Toolkit from "../components/about/Toolkit";
 import about from "../components/about/about.module.css";
-import SiteOutro from "../components/studio/SiteOutro";
+import Seo from "../components/site/Seo";
+import SitePage from "../components/site/SitePage";
 import studio from "../components/studio/studio.module.css";
-import { DOCUMENT_TITLE } from "../lib/siteNav";
+import { PORTRAIT } from "../lib/siteConfig";
+import { publicFileExists } from "../lib/server/publicFile";
 
-export default function AboutPage() {
+type Props = { portrait: string | null };
+
+export const getStaticProps: GetStaticProps<Props> = async () => {
+  const portrait = publicFileExists(PORTRAIT.about)
+    ? PORTRAIT.about
+    : publicFileExists(PORTRAIT.home)
+      ? PORTRAIT.home
+      : null;
+  return { props: { portrait } };
+};
+
+export default function AboutPage({ portrait }: Props) {
   return (
     <>
-      <Head>
-        <title>{DOCUMENT_TITLE}</title>
-        <meta
-          name="description"
-          content="Jake Owens — Creative Technologist. Always learning what's needed to build what matters."
-        />
-        <meta property="og:title" content="About — jakeostudio" />
-        <meta
-          property="og:description"
-          content="Creative Technologist — always learning what's needed to build what matters."
-        />
-        <meta property="og:type" content="website" />
-      </Head>
-
-      <div className={`${studio.page} ${about.page}`}>
-        <MobileHeader />
-        <HeaderFloatingBar>
-          <PrimaryNavCluster activeHref="/about" />
-        </HeaderFloatingBar>
-
-        <main>
-          <AboutHero />
+      <Seo
+        title="About Jake Owens: Product Designer in Cincinnati"
+        description="Jake Owens is a product designer in Cincinnati who designs and builds apps and web products. Adobe US National Champion, BFA in Graphic Design."
+        path="/about"
+      />
+      <SitePage>
+        <div className={`${studio.page} ${about.page}`}>
+          <AboutHero portrait={portrait} />
           <div className={studio.wrap}>
             <Story />
             <Statement />
             <Toolkit />
           </div>
-        </main>
-
-        <div className={about.tail}>
-          <SiteOutro secondary={{ label: "See the work", href: "/work" }} />
         </div>
-      </div>
+      </SitePage>
     </>
   );
 }

@@ -1,13 +1,12 @@
 import React from "react";
-import Head from "next/head";
 import Link from "next/link";
-import {
-  DOCUMENT_TITLE,
-  SITE_LOGO_HEADER_SRC,
-} from "../../lib/siteNav";
+import Seo from "../site/Seo";
+import SitePage from "../site/SitePage";
 
 export interface CaseStudyMeta {
   title: string;
+  /** Route path, e.g. "/work/cloverleaf" (canonical + og:url) */
+  path: string;
   /** When set, replaces the default text `<h1>` (e.g. client wordmark). `title` is still used for Open Graph / Twitter. */
   heroTitle?: React.ReactNode;
   description: string;
@@ -53,7 +52,7 @@ export function Section({
   return (
     <section id={id} className={`py-12 md:py-16 ${className}`}>
       {label && (
-        <p className="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-3">{label}</p>
+        <p className="text-xs font-medium uppercase tracking-widest text-zinc-400 mb-3">{label}</p>
       )}
       {title && (
         <h2 className="text-2xl md:text-3xl font-semibold mb-6">{title}</h2>
@@ -113,7 +112,7 @@ export function DeepDiveFigure({
         <img src={src} alt={alt} className="w-full h-auto" loading="lazy" />
       </div>
       {caption ? (
-        <figcaption className="text-xs text-zinc-500 leading-relaxed">{caption}</figcaption>
+        <figcaption className="text-xs text-zinc-400 leading-relaxed">{caption}</figcaption>
       ) : null}
     </figure>
   );
@@ -153,7 +152,7 @@ export function DeepDiveVideo({
           />
         </div>
         {caption ? (
-          <figcaption className="text-xs text-zinc-500 leading-relaxed">{caption}</figcaption>
+          <figcaption className="text-xs text-zinc-400 leading-relaxed">{caption}</figcaption>
         ) : null}
       </figure>
     );
@@ -176,7 +175,7 @@ export function DeepDiveVideo({
         </div>
       </div>
       {caption ? (
-        <figcaption className="text-xs text-zinc-500 leading-relaxed">{caption}</figcaption>
+        <figcaption className="text-xs text-zinc-400 leading-relaxed">{caption}</figcaption>
       ) : null}
     </figure>
   );
@@ -196,7 +195,7 @@ export function DeepDiveItem({
   return (
     <div className="px-5 py-6 md:px-8 md:py-7">
       <h3 className="text-base font-semibold text-zinc-100 mb-4">
-        <span className="mr-2 font-mono text-xs font-medium text-zinc-500 tabular-nums">
+        <span className="mr-2 font-mono text-xs font-medium text-zinc-400 tabular-nums">
           {number}
         </span>
         {title}
@@ -238,7 +237,7 @@ export function FlowStep({ children }: { children: React.ReactNode }) {
 
 export function FlowArrow() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="text-zinc-600 shrink-0" aria-hidden>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="text-zinc-400 shrink-0" aria-hidden>
       <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
     </svg>
   );
@@ -248,152 +247,113 @@ export function FlowNode({ label, sub }: { label: string; sub?: string }) {
   return (
     <div className="rounded-xl border border-white/10 bg-zinc-900 px-4 py-3 text-center shrink-0">
       <p className="text-sm font-medium text-zinc-100">{label}</p>
-      {sub && <p className="text-xs text-zinc-500 mt-0.5">{sub}</p>}
+      {sub && <p className="text-xs text-zinc-400 mt-0.5">{sub}</p>}
     </div>
   );
 }
 
+/**
+ * Older dark case-study layout (Cloverleaf). It now sits inside the shared
+ * site header/footer and is pinned to the dark theme.
+ */
 export default function CaseStudyLayout({ meta, techStack, children, heroAddon }: CaseStudyLayoutProps) {
-  const pageTitle = `${meta.title} — jakeostudio`;
-
   return (
     <>
-      <Head>
-        <title>{DOCUMENT_TITLE}</title>
-        <meta name="description" content={meta.description} />
-        <meta property="og:title" content={pageTitle} />
-        <meta property="og:description" content={meta.description} />
-        <meta property="og:type" content="article" />
-        {meta.ogImage && <meta property="og:image" content={meta.ogImage} />}
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={pageTitle} />
-        <meta name="twitter:description" content={meta.description} />
-      </Head>
+      <Seo
+        title={`${meta.title} case study | Jake Owens`}
+        description={meta.description}
+        path={meta.path}
+        type="article"
+      />
 
-      <div className="min-h-screen bg-black text-zinc-100">
-        {/* Top navigation */}
-        <nav className="fixed top-0 left-0 right-0 z-50 border-b border-white/5 bg-black/80 backdrop-blur-xl">
-          <div className="mx-auto max-w-5xl flex h-14 items-center justify-start gap-5 px-4 sm:gap-6">
-            <Link
-              href="/"
-              className="flex items-center gap-2 text-sm text-zinc-400 hover:text-white transition-colors"
-            >
-              <BackArrow />
-              <span className="hidden sm:inline">Back</span>
-            </Link>
-            <Link
-              href="/"
-              className="rounded-md px-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
-              aria-label="jakeostudio home"
-            >
-              <img
-                src={SITE_LOGO_HEADER_SRC}
-                alt="jakeostudio"
-                className="h-6 w-auto max-w-[2.75rem] object-contain object-center sm:h-7 sm:max-w-[3.25rem]"
-              />
-            </Link>
-            <Link
-              href="/work"
-              className="text-xs text-zinc-500 hover:text-white transition-colors"
-            >
-              All work
-            </Link>
-          </div>
-        </nav>
-
-        {/* Hero */}
-        <header className="pt-28 pb-12 md:pt-36 md:pb-16">
-          <div className="mx-auto max-w-5xl px-4">
-            <div
-              className={`flex flex-col ${
-                meta.heroImage || heroAddon ? "md:flex-row md:items-center md:gap-12" : ""
-              }`}
-            >
-              <div className="flex-1 min-w-0 max-w-3xl">
-                <h1
-                  className={
-                    meta.heroTitle
-                      ? "mb-4"
-                      : "text-4xl md:text-5xl lg:text-6xl font-semibold tracking-tight mb-4"
-                  }
-                >
-                  {meta.heroTitle ?? meta.title}
-                </h1>
-                <p className="text-lg md:text-xl text-zinc-300 mb-8 leading-relaxed">
-                  {meta.description}
-                </p>
-                <div className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
-                  <div>
-                    <span className="text-zinc-500">Role</span>
-                    <p className="text-zinc-200 font-medium">{meta.role}</p>
-                  </div>
-                  <div>
-                    <span className="text-zinc-500">Timeline</span>
-                    <p className="text-zinc-200 font-medium">{meta.timeline}</p>
-                  </div>
-                  {meta.liveUrl && (
+      <SitePage theme="dark">
+        <div className="text-zinc-100">
+          {/* Hero */}
+          <header className="pt-10 pb-12 md:pt-16 md:pb-16">
+            <div className="mx-auto max-w-5xl px-5">
+              <Link
+                href="/work"
+                className="mb-8 inline-flex items-center gap-2 rounded-full text-[15px] text-zinc-300 transition-colors hover:text-white"
+              >
+                <BackArrow />
+                All work
+              </Link>
+              <div
+                className={`flex flex-col ${
+                  meta.heroImage || heroAddon ? "md:flex-row md:items-center md:gap-12" : ""
+                }`}
+              >
+                <div className="flex-1 min-w-0 max-w-3xl">
+                  <h1
+                    className={
+                      meta.heroTitle
+                        ? "mb-4"
+                        : "text-4xl md:text-5xl lg:text-6xl font-semibold tracking-tight mb-4"
+                    }
+                  >
+                    {meta.heroTitle ?? meta.title}
+                  </h1>
+                  <p className="text-lg md:text-xl text-zinc-300 mb-8 leading-relaxed">
+                    {meta.description}
+                  </p>
+                  <dl className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
                     <div>
-                      <span className="text-zinc-500">Live</span>
-                      <p>
-                        <a
-                          href={meta.liveUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-white font-medium underline underline-offset-4 decoration-white/30 hover:decoration-white transition-colors"
-                        >
-                          {meta.liveLabel || meta.liveUrl.replace(/^https?:\/\//, "")}
-                        </a>
-                      </p>
+                      <dt className="text-zinc-400">Role</dt>
+                      <dd className="text-zinc-100 font-medium">{meta.role}</dd>
                     </div>
-                  )}
+                    <div>
+                      <dt className="text-zinc-400">Timeline</dt>
+                      <dd className="text-zinc-100 font-medium">{meta.timeline}</dd>
+                    </div>
+                    {meta.liveUrl && (
+                      <div>
+                        <dt className="text-zinc-400">Live</dt>
+                        <dd>
+                          <a
+                            href={meta.liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-white font-medium underline underline-offset-4 decoration-white/40 hover:decoration-white transition-colors"
+                          >
+                            {meta.liveLabel || meta.liveUrl.replace(/^https?:\/\//, "")}
+                            <span className="sr-only"> (opens in a new tab)</span>
+                          </a>
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
                 </div>
+                {meta.heroImage ? (
+                  <div className="mt-8 md:mt-0 shrink-0 flex justify-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={meta.heroImage}
+                      alt={meta.heroImageAlt || meta.title}
+                      className={meta.heroImageClassName || "w-32 h-32 md:w-40 md:h-40 object-contain"}
+                    />
+                  </div>
+                ) : heroAddon ? (
+                  <div className="mt-8 md:mt-0 shrink-0 flex justify-center md:justify-end w-full md:w-auto">
+                    {heroAddon}
+                  </div>
+                ) : null}
               </div>
-              {meta.heroImage ? (
-                <div className="mt-8 md:mt-0 shrink-0 flex justify-center">
-                  <img
-                    src={meta.heroImage}
-                    alt={meta.heroImageAlt || meta.title}
-                    className={meta.heroImageClassName || "w-32 h-32 md:w-40 md:h-40 object-contain"}
-                  />
-                </div>
-              ) : heroAddon ? (
-                <div className="mt-8 md:mt-0 shrink-0 flex justify-center md:justify-end w-full md:w-auto">
-                  {heroAddon}
-                </div>
-              ) : null}
             </div>
-          </div>
-        </header>
+          </header>
 
-        {/* Divider */}
-        <div className="mx-auto max-w-5xl px-4">
-          <div className="h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+          <div className="mx-auto max-w-5xl px-5">
+            <div className="h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+          </div>
+
+          <div className="mx-auto max-w-5xl px-5 pb-8">
+            {children}
+
+            <Section label="Stack" title="Tools & Technologies">
+              <TechStackGrid items={techStack} />
+            </Section>
+          </div>
         </div>
-
-        {/* Content sections */}
-        <main className="mx-auto max-w-5xl px-4">
-          {children}
-
-          {/* Tech Stack — always at bottom */}
-          <Section label="Stack" title="Tools & Technologies">
-            <TechStackGrid items={techStack} />
-          </Section>
-        </main>
-
-        {/* Footer CTA */}
-        <footer className="border-t border-white/10 mt-16">
-          <div className="mx-auto max-w-5xl px-4 py-16 text-center">
-            <p className="text-sm text-zinc-500 mb-4">Interested in working together?</p>
-            <a
-              href="mailto:jake@operatorlabs.dev?subject=Project Inquiry&body=Hi Jake, I'd like to discuss a project with you."
-              className="inline-block px-6 py-3 rounded-2xl bg-white text-black text-sm font-medium hover:bg-zinc-100 transition-colors"
-            >
-              Get in touch
-            </a>
-            <p className="mt-8 text-xs text-zinc-600">&copy; {new Date().getFullYear()} jakeostudio</p>
-          </div>
-        </footer>
-      </div>
+      </SitePage>
     </>
   );
 }

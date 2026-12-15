@@ -515,6 +515,7 @@ const ClipLayer = forwardRef<ClipHandle, ClipLayerProps>(function ClipLayer(
       data-shown={shown ? "" : undefined}
       style={{ zIndex: z }}
       aria-hidden={state !== "active"}
+      role={state === "active" ? "group" : undefined}
       aria-label={state === "active" ? label : undefined}
     >
       <img

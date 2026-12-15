@@ -140,7 +140,8 @@ export const FileReelMedia = forwardRef<
       muted
       loop={loop}
       playsInline
-      preload="auto"
+      // Only stream the whole file once the reel is actually on screen
+      preload={playing ? "auto" : "metadata"}
       disablePictureInPicture
       className={styles.fill}
       style={{ opacity: revealed ? 1 : 0 }}

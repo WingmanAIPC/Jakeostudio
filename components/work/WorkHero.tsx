@@ -2,21 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { TbArrowDown } from "react-icons/tb";
 import type { WorkEntry } from "../../lib/workIndex";
 import { scrollToId } from "../../lib/scrollToId";
-import Marquee from "../studio/Marquee";
 import Sparkle from "../studio/Sparkle";
 import studio from "../studio/studio.module.css";
 import work from "./work.module.css";
-
-const TICKER = [
-  "Brand identity",
-  "Web design",
-  "Full-stack development",
-  "iOS apps",
-  "Dashboards",
-  "Product design",
-  "Motion design",
-  "Video production",
-];
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const i = (n: number) => ({ "--i": n }) as React.CSSProperties;
@@ -34,6 +22,8 @@ export default function WorkHero({ entries }: { entries: WorkEntry[] }) {
   const indexRef = useRef<HTMLElement>(null);
   const [peek, setPeek] = useState<number | null>(null);
   const [lastPeek, setLastPeek] = useState(0);
+  /** Preview images load on the first mouse hover only (never on touch screens) */
+  const [peekArmed, setPeekArmed] = useState(false);
   const target = useRef({ x: 0, y: 0 });
   const pos = useRef({ x: 0, y: 0, placed: false });
 
@@ -78,7 +68,7 @@ export default function WorkHero({ entries }: { entries: WorkEntry[] }) {
   };
 
   return (
-    <header className={work.hero} data-inview={on ? "" : undefined}>
+    <header className={`${work.hero} ${studio.static}`} data-inview={on ? "" : undefined}>
       <div className={studio.field} aria-hidden />
       <div className={studio.wrap}>
         <div className={work.heroGrid}>
@@ -114,6 +104,9 @@ export default function WorkHero({ entries }: { entries: WorkEntry[] }) {
             style={i(5)}
             aria-label="Project index"
             onMouseMove={onMove}
+            onPointerEnter={(ev) => {
+              if (ev.pointerType === "mouse") setPeekArmed(true);
+            }}
             onMouseLeave={() => setPeek(null)}
           >
             <div className={`${studio.label} ${work.indexHead}`}>
@@ -149,34 +142,22 @@ export default function WorkHero({ entries }: { entries: WorkEntry[] }) {
         </div>
       </div>
 
-      <div className={`${work.ticker} ${studio.reveal}`} style={i(8)}>
-        <Marquee seconds={46}>
-          {() =>
-            TICKER.map((t) => (
-              <span key={t} className={`${studio.label} ${work.tickerItem}`}>
-                <span>{t}</span>
-                <Sparkle />
-              </span>
-            ))
-          }
-        </Marquee>
-      </div>
-
       <div
         ref={peekRef}
         className={work.peek}
         data-on={peek !== null ? "" : undefined}
         aria-hidden
       >
-        {entries.map((e, n) => (
-          <img
-            key={e.id}
-            src={e.thumb}
-            alt=""
-            decoding="async"
-            data-on={n === lastPeek ? "" : undefined}
-          />
-        ))}
+        {peekArmed &&
+          entries.map((e, n) => (
+            <img
+              key={e.id}
+              src={e.thumb}
+              alt=""
+              decoding="async"
+              data-on={n === lastPeek ? "" : undefined}
+            />
+          ))}
       </div>
     </header>
   );

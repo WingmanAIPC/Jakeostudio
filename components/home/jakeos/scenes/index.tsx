@@ -1,0 +1,140 @@
+import React, { memo, useEffect, useRef, useState } from "react";
+import type { ReelSlot } from "../../../../lib/media";
+import type { SpaceId } from "../data";
+import { appAt } from "./kit";
+import type { Cue, SceneDef } from "./types";
+import agents from "./Agents";
+import claude from "./Claude";
+import create from "./Create";
+import cursor from "./Cursor";
+import xcode from "./Xcode";
+import s from "./scenes.module.css";
+
+/*
+ * Runs one desktop's scene. Everything on screen is drawn from one clock, `t`,
+ * so pausing, resuming and replaying stay in step. The clock only runs while
+ * the desktop is the active one and the hero is on screen.
+ *
+ * - On the tour, a scene plays once, then hands back to the tour.
+ * - When the visitor drives, a scene loops after a short hold.
+ * - With reduced motion, a scene shows its finished state and never moves.
+ */
+
+const SCENES: Partial<Record<SpaceId, SceneDef>> = { create, claude, agents, xcode, cursor };
+
+/** Re-render rate while a scene plays */
+const FRAME = 1000 / 30;
+/** Hold on the finished state before a scene loops */
+const HOLD = 3200;
+
+type Props = {
+  id: SpaceId;
+  active: boolean;
+  /** Changes each time a desktop is opened: the active scene starts over */
+  playKey: number;
+  /** The hero is on screen, the tab is visible and the tour is not paused */
+  running: boolean;
+  /** The tour is driving (cues move the cursor; the scene plays once) */
+  tour: boolean;
+  reduced: boolean;
+  reels: Partial<Record<ReelSlot, boolean>>;
+  onCue: (cue: Cue) => void;
+  onEnd: () => void;
+  onApp: (name: string) => void;
+};
+
+function Host({ id, active, playKey, running, tour, reduced, reels, onCue, onEnd, onApp }: Props) {
+  const def = SCENES[id]!;
+  // Before its first visit a desktop shows its finished state (Mission Control thumbnails).
+  const [t, setT] = useState(def.duration);
+  const tRef = useRef(def.duration);
+  const fired = useRef(new Set<number>());
+  const ended = useRef(false);
+  const lastApp = useRef("");
+  const cb = useRef({ onCue, onEnd, onApp });
+  cb.current = { onCue, onEnd, onApp };
+
+  // Opened (again): start over, or show the finished state with reduced motion.
+  useEffect(() => {
+    if (!active) return;
+    const start = reduced ? def.duration : 0;
+    tRef.current = start;
+    setT(start);
+    fired.current = new Set();
+    ended.current = false;
+    lastApp.current = "";
+  }, [active, playKey, reduced, def]);
+
+  // The clock.
+  useEffect(() => {
+    if (!active || !running || reduced) return;
+    let raf = 0;
+    let last = performance.now();
+    let since = FRAME;
+    const frame = (now: number) => {
+      const dt = Math.min(100, now - last);
+      last = now;
+      let next = tRef.current + dt;
+
+      def.cues.forEach((c, k) => {
+        if (next >= c.at && !fired.current.has(k)) {
+          fired.current.add(k);
+          if (tour) cb.current.onCue(c);
+        }
+      });
+
+      if (next >= def.duration) {
+        if (tour) {
+          next = def.duration;
+          if (!ended.current) {
+            ended.current = true;
+            cb.current.onEnd();
+          }
+        } else if (next >= def.duration + HOLD) {
+          next = 0;
+          fired.current = new Set();
+        }
+      }
+
+      tRef.current = next;
+      since += dt;
+      if (since >= FRAME) {
+        since = 0;
+        setT(next);
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [active, running, reduced, tour, def]);
+
+  // Tell the menu bar which app is in front.
+  useEffect(() => {
+    if (!active) return;
+    const name = appAt(def.apps, Math.min(t, def.duration));
+    if (name !== lastApp.current) {
+      lastApp.current = name;
+      cb.current.onApp(name);
+    }
+  }, [active, t, def]);
+
+  const Comp = def.Comp;
+  return (
+    <div className={s.scene}>
+      <Comp t={Math.min(t, def.duration)} playing={active && running && !reduced} reels={reels} />
+    </div>
+  );
+}
+
+/** Inactive desktops ignore new play keys and callbacks, so only the active one re-renders. */
+export const SceneHost = memo(
+  Host,
+  (a, b) =>
+    a.id === b.id &&
+    a.active === b.active &&
+    (a.active ? a.playKey : 0) === (b.active ? b.playKey : 0) &&
+    a.running === b.running &&
+    a.tour === b.tour &&
+    a.reduced === b.reduced &&
+    a.reels === b.reels,
+);

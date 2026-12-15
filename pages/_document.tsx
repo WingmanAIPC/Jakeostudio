@@ -1,46 +1,26 @@
 import Document, { Html, Head, Main, NextScript } from "next/document";
+import { SITE_THEME } from "../lib/siteConfig";
+
+/**
+ * Runs before first paint:
+ *  - `?theme=dark|light` previews the other theme without a code change.
+ *  - Marks the production domains so TODO placeholders can never show there,
+ *    even if a preview build were promoted (see .todo in globals.css).
+ */
+const BOOT_SCRIPT = `(function(){try{var d=document.documentElement,h=location.hostname;if(h==='jakeo.studio'||h==='www.jakeo.studio'||h==='jakeostudio.vercel.app')d.setAttribute('data-prod','');var t=new URLSearchParams(location.search).get('theme');if(t==='dark'||t==='light')d.setAttribute('data-theme',t);}catch(e){}})();`;
 
 export default class MyDocument extends Document {
   render() {
     return (
-      <Html lang="en" style={{ backgroundColor: "#000000" }}>
+      <Html lang="en" data-theme={SITE_THEME}>
         <Head>
-          <meta property="og:type" content="website" />
-          <meta property="og:url" content="https://jakeostudio.vercel.app/" />
-          <meta property="og:title" content="jakeostudio — Creative Technologist" />
-          <meta
-            property="og:description"
-            content="Portfolio of Jake Owens — Creative Technologist specializing in full-stack development, AI product design, and creative production."
-          />
-          <meta property="og:image" content="https://jakeostudio.vercel.app/Webpreview.JPG" />
-          <meta property="og:image:width" content="1200" />
-          <meta property="og:image:height" content="630" />
-          <meta property="og:image:alt" content="jakeostudio — Creative Technologist" />
-
-          <meta property="twitter:card" content="summary_large_image" />
-          <meta property="twitter:url" content="https://jakeostudio.vercel.app/" />
-          <meta property="twitter:title" content="jakeostudio — Creative Technologist" />
-          <meta
-            property="twitter:description"
-            content="Portfolio of Jake Owens — Creative Technologist specializing in full-stack development, AI product design, and creative production."
-          />
-          <meta property="twitter:image" content="https://jakeostudio.vercel.app/Webpreview.JPG" />
-          <meta property="twitter:image:alt" content="jakeostudio — Creative Technologist" />
-
-          <meta
-            name="description"
-            content="Portfolio of Jake Owens — Creative Technologist specializing in full-stack development, AI product design, and creative production."
-          />
-          <meta
-            name="keywords"
-            content="creative technologist, full-stack development, AI product design, creative production, portfolio, jakeostudio"
-          />
-          <meta name="author" content="jakeostudio" />
-
-          <link rel="icon" href="/favicon.ico" />
-          <link rel="apple-touch-icon" href="/Webpreview.JPG" />
+          <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+          <meta name="author" content="Jake Owens" />
+          <link rel="icon" href="/favicon.ico" sizes="48x48" />
+          <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+          <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         </Head>
-        <body style={{ backgroundColor: "#000000", margin: 0 }}>
+        <body>
           <Main />
           <NextScript />
         </body>
