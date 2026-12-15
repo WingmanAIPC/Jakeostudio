@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect } from "react";
+import React, { useState, useEffect } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import HeaderFloatingBar, { MobileHeader } from "../components/HeaderFloatingBar";
@@ -9,7 +9,7 @@ import {
   DOCUMENT_TITLE,
   SITE_LOGO_WORDMARK_SRC,
 } from "../lib/siteNav";
-import LogoIntro, { shouldShowIntro } from "../components/LogoIntro";
+import JakeOS from "../components/jakeos/JakeOS";
 import ShowcaseHero from "../components/showcase/ShowcaseHero";
 
 function YouTubeLazyEmbed({
@@ -225,28 +225,10 @@ const DESIGN_GALLERY: { src: string; alt: string; ratio: string }[] = [
 ];
 
 export default function PortfolioSite() {
-  const [showIntro, setShowIntro] = useState(false);
-  const [introComplete, setIntroComplete] = useState(true);
-  /** False until client runs session check — avoids painting the hero before LogoIntro */
-  const [heroReady, setHeroReady] = useState(false);
-  /** Hero clock runs once the intro starts revealing (or immediately when there is no intro) */
-  const [heroStarted, setHeroStarted] = useState(false);
-  /** Hero's first clip can play — lets the intro leave early */
-  const [heroMediaReady, setHeroMediaReady] = useState(false);
   const [lightbox, setLightbox] = useState<{
     src: string;
     alt: string;
   } | null>(null);
-
-  useLayoutEffect(() => {
-    if (shouldShowIntro()) {
-      setShowIntro(true);
-      setIntroComplete(false);
-    } else {
-      setHeroStarted(true);
-    }
-    setHeroReady(true);
-  }, []);
 
   useEffect(() => {
     if (!lightbox) return;
@@ -276,36 +258,26 @@ export default function PortfolioSite() {
         className="min-h-screen bg-black text-zinc-100 scroll-smooth"
         style={{ backgroundColor: "#000000" }}
       >
-        {/* Logo Intro — once per session, removed from DOM after exit */}
-        {showIntro && !introComplete && (
-          <LogoIntro
-            ready={heroMediaReady}
-            onReveal={() => setHeroStarted(true)}
-            onComplete={() => setIntroComplete(true)}
-          />
-        )}
+        {/* JakeOS — the auto-playing walkthrough that opens the site.
+            It replaces the old LogoIntro splash; the showcase reel follows it. */}
+        <JakeOS />
 
         <MobileHeader
           logoHref="#top"
-          peekTimerActive={introComplete && heroReady}
+          peekTimerActive
         />
 
         <HeaderFloatingBar>
           <PrimaryNavCluster
             logoHref="#top"
-            peekTimerActive={introComplete && heroReady}
+            peekTimerActive
           />
         </HeaderFloatingBar>
 
-        {/* Hero — mounts under the intro so its first clip buffers while the logo plays */}
-        {heroReady ? (
-          <ShowcaseHero
-            started={heroStarted}
-            onFirstReady={() => setHeroMediaReady(true)}
-          />
-        ) : (
-          <div className="h-[100svh] w-full bg-black" aria-hidden />
-        )}
+        {/* Work reel — the existing showcase, now directly under JakeOS */}
+        <div id="work-reel">
+          <ShowcaseHero started />
+        </div>
 
         {/* Design Section */}
         <section id="design" className={`${PAGE_WIDE_SECTION} py-16`}>
