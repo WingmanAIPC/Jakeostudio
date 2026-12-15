@@ -31,23 +31,35 @@
 }
 
 [data-theme="dark"] {
-  --bg: #000000;
-  --bg-rgb: 0 0 0;
-  --fg: #f4f4f5;
-  --fg-rgb: 244 244 245;
-  /* zinc-400 on black ≈ 8.3:1 */
-  --muted: #a1a1aa;
-  --muted-rgb: 161 161 170;
+  /* Deep ink blue, the same night the JakeOS wallpaper fades into */
+  --bg: #04050f;
+  --bg-rgb: 4 5 15;
+  --fg: #f4f5fb;
+  --fg-rgb: 244 245 251;
+  /* ≈ 8.6:1 on --bg */
+  --muted: #a7adc6;
+  --muted-rgb: 167 173 198;
   --accent: #34d399;
   --accent-rgb: 52 211 153;
   --accent-ink: #03140d;
-  --line: rgb(255 255 255 / 0.14);
-  --line-strong: rgb(255 255 255 / 0.28);
-  --surface: #0e0e10;
-  --surface-rgb: 14 14 16;
+  --line: rgb(255 255 255 / 0.12);
+  --line-strong: rgb(255 255 255 / 0.26);
+  --surface: #0b0e22;
+  --surface-rgb: 11 14 34;
   --wordmark-filter: none;
   --jo-filter: none;
   color-scheme: dark;
+}
+
+/* Height of the JakeOS menu bar (the home page header) */
+:root {
+  --os-mb-h: 48px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --os-mb-h: 38px;
+  }
 }
 
 html,
@@ -67,6 +79,22 @@ body {
 /* Pinned-theme regions paint their own canvas */
 [data-theme] {
   color: var(--fg);
+}
+
+/* ───────── Contact panel (footer on every page) ───────── */
+.contact-panel {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: clamp(28px, 5vw, 64px);
+  border-radius: clamp(24px, 3vw, 36px);
+  background:
+    radial-gradient(60% 90% at 100% 0%, rgb(66 76 255 / 0.34), transparent 70%),
+    radial-gradient(50% 80% at 0% 100%, rgb(var(--accent-rgb) / 0.16), transparent 70%),
+    rgb(var(--fg-rgb) / 0.03);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    inset 0 1px 0 rgb(var(--fg-rgb) / 0.1);
 }
 
 /* ───────── Skip link: first focusable element on every page ───────── */

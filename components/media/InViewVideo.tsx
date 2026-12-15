@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 /**
  * Muted preview loop that never downloads until it is about to play.
@@ -29,6 +29,29 @@ export default function InViewVideo({
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const controlled = active !== undefined;
+  // The poster image loads only when the video comes near the screen, so the
+  // first paint never waits on stills from further down the page.
+  const [near, setNear] = useState(false);
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || near) return;
+    if (!("IntersectionObserver" in window)) {
+      setNear(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "300px 0px" },
+    );
+    io.observe(v);
+    return () => io.disconnect();
+  }, [near]);
 
   // Parent-controlled playback.
   useEffect(() => {
@@ -82,7 +105,7 @@ export default function InViewVideo({
       className={className}
       width={width}
       height={height}
-      poster={poster}
+      poster={near ? poster : undefined}
       src={src}
       preload="none"
       muted

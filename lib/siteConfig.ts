@@ -1,11 +1,11 @@
 /**
  * Site-wide settings for the portfolio refresh.
  *
- * THEME — swap the whole site between the calm light canvas and the original
- * black theme by changing this one line. Every token lives in styles/globals.css.
+ * THEME — swap the whole site between the ink-blue glass theme and the calm
+ * light canvas by changing this one line. Every token lives in styles/globals.css.
  * (Preview builds also accept `?theme=dark` / `?theme=light` in the URL.)
  */
-export const SITE_THEME: "light" | "dark" = "light";
+export const SITE_THEME: "light" | "dark" = "dark";
 
 export const SITE_URL = "https://jakeo.studio";
 export const SITE_NAME = "Jake Owens";
@@ -22,8 +22,8 @@ export const IS_PRODUCTION = SITE_ENV === "production";
 export const CONFIRMED = {
   /** Home hero: "Open to remote or hybrid product design roles." (approved by Jake, Dec 2026) */
   openToWork: true,
-  /** Home: the three "How I work" lines */
-  howIWork: false,
+  /** Home: "How I work", written from Jake's own description of his process (Dec 2026) */
+  howIWork: true,
   /** Wingman outcome: suggested replacement sentence for the "best mental health tool" line */
   wingmanOutcomeLine: false,
   /** Wingman problem: the "68% of ChatGPT usage" research line + chart (needs a citation) */

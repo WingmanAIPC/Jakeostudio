@@ -7,12 +7,14 @@ import { WORK_ENTRIES, type WorkEntry } from "../../lib/workIndex";
 import InViewVideo from "../media/InViewVideo";
 import ReelViewer from "../media/ReelViewer";
 import { ArrowRight, ExternalLink, ui } from "../site/ui";
+import SectionHead from "./SectionHead";
 import home from "./home.module.css";
 
 /*
  * "More projects" as a wall of moving work: each tile loops a short muted cut
  * of the project reel (on hover with a mouse, in view on touch screens) and
- * opens the full reel with sound. Copy comes from lib/workIndex.ts.
+ * opens the full reel with sound. Tiles show only the sector and the title;
+ * the summary and scope live in the reel viewer. Copy comes from lib/workIndex.ts.
  */
 
 const ORDER = ["cm-chicken", "513-inspections", "operator-labs", "safi", "jsi-cabinetry", "cloverleaf"];
@@ -29,19 +31,13 @@ export default function ProjectWall() {
   const reel = open ? fileReel(open) : null;
 
   return (
-    <section aria-labelledby="more-title">
-      <div className={`${ui.page} ${ui.section} pt-4 md:pt-6`}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className={ui.label}>More work</p>
-            <h2 id="more-title" className={`${ui.h2} mt-3`}>
-              More projects
-            </h2>
-          </div>
-          <Link href="/work" className={`${ui.textLink} text-[15px]`}>
-            See all projects
+    <section aria-labelledby="more-title" className={home.section}>
+      <div className={ui.page}>
+        <SectionHead n="02" kicker="More work" title="More projects" id="more-title">
+          <Link href="/work" className={home.pill}>
+            See all projects <ArrowRight className="h-4 w-4" />
           </Link>
-        </div>
+        </SectionHead>
 
         <ul className={home.wall}>
           {PROJECTS.map((e, n) => {
@@ -72,7 +68,7 @@ export default function ProjectWall() {
                       <span className={home.tileDot} style={{ background: e.accent }} aria-hidden />
                       {e.sector}
                     </p>
-                    <h3 className="mt-1.5 text-[20px] font-semibold leading-tight tracking-[-0.01em] text-white md:text-[22px]">
+                    <h3 className={home.tileTitle}>
                       {isCloverleaf ? (
                         <Link href="/work/cloverleaf" className={home.tileAction}>
                           {e.title}
@@ -85,7 +81,6 @@ export default function ProjectWall() {
                         </button>
                       )}
                     </h3>
-                    <p className={home.tileSummary}>{e.summary}</p>
                   </div>
                   <span className={home.tileBadge} aria-hidden>
                     {isCloverleaf ? (
