@@ -3,10 +3,11 @@ import type { ReelSlot } from "../../../../lib/media";
 import type { SpaceId } from "../data";
 import { appAt } from "./kit";
 import type { Cue, SceneDef } from "./types";
-import agents from "./Agents";
+import aftereffects from "./AfterEffects";
 import claude from "./Claude";
-import create from "./Create";
-import cursor from "./Cursor";
+import design from "./Design";
+import grokbot from "./GrokBot";
+import grokbuild from "./GrokBuild";
 import xcode from "./Xcode";
 import s from "./scenes.module.css";
 
@@ -20,7 +21,7 @@ import s from "./scenes.module.css";
  * - With reduced motion, a scene shows its finished state and never moves.
  */
 
-const SCENES: Partial<Record<SpaceId, SceneDef>> = { create, claude, agents, xcode, cursor };
+const SCENES: Partial<Record<SpaceId, SceneDef>> = { design, xcode, claude, grokbot, grokbuild, aftereffects };
 
 /** Re-render rate while a scene plays */
 const FRAME = 1000 / 30;

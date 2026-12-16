@@ -1,50 +1,59 @@
 import React from "react";
 import { SiClaude, SiVercel } from "react-icons/si";
-import { TbArrowUp, TbFileCode, TbGitBranch, TbPencil, TbPlus, TbSparkles, TbTerminal2 } from "react-icons/tb";
-import { clipFor } from "../../../../lib/media";
-import { at, Page, prog, SceneVideo, Status, Tabs, typed, Win } from "./kit";
+import { TbArrowUp, TbGitBranch, TbPencil, TbPlus, TbSparkles, TbTerminal2, TbWorld } from "react-icons/tb";
+import { at, Page, prog, SceneVideo, Status, typed, Win } from "./kit";
+import { SITES } from "./sites";
 import type { SceneDef, SceneProps } from "./types";
 import s from "./scenes.module.css";
 
 /*
- * Desktop 3, Claude: Jake directs, Claude Code writes. Three subagents build
- * the JGMMA owner dashboard in parallel, the build passes, a preview deploys
- * to Vercel and opens in Chrome.
+ * Desktop 4, Claude Code: Jake directs, Claude writes. Four subagents ship a
+ * preview of each client site, then Chrome flips through them: CM Chicken,
+ * JGMMA, Safi Remodel and JSI Cabinetry, each a real recording of the live site.
  */
 
-const T = { chrome: 7900, end: 12600 };
+const T = { chrome: 6600, per: 3200, end: 6600 + 3200 * 4 + 400 };
 
-const ASK = "Add the owner dashboard to jgmma-web: check-ins, members and orders. Then ship a preview.";
-const PLAN = "On it. I’ll split this across three subagents, one per panel, then build and deploy a preview.";
+const ASK = "Ship fresh previews of the client sites and open them in Chrome.";
+const PLAN = "On it. One subagent per site, then a Vercel preview for each.";
+
+const TABS = [
+  { key: "chicken", label: "CM Chicken", url: "cm-chicken-eta.vercel.app" },
+  { key: "jgmma", label: "JGMMA", url: "jgmma-web.vercel.app" },
+  { key: "safi", label: "Safi Remodel", url: "safi-remodel.vercel.app" },
+  { key: "jsi", label: "JSI Cabinetry", url: "jsi-cabinetry.vercel.app" },
+] as const;
 
 type Step = { at: number; done: number; icon: React.ReactNode; verb: string; what: string; sub?: boolean };
 const STEPS: Step[] = [
-  { at: 2900, done: 3400, icon: <TbFileCode />, verb: "Read", what: "app/(owner)/layout.tsx" },
-  { at: 3300, done: 5300, icon: <TbSparkles />, verb: "Task", what: "Check-ins chart", sub: true },
-  { at: 3500, done: 5700, icon: <TbSparkles />, verb: "Task", what: "Members table", sub: true },
-  { at: 3700, done: 6100, icon: <TbSparkles />, verb: "Task", what: "Orders feed", sub: true },
-  { at: 6200, done: 6800, icon: <TbTerminal2 />, verb: "Bash", what: "npm run build" },
-  { at: 6900, done: 7600, icon: <TbTerminal2 />, verb: "Bash", what: "vercel deploy" },
+  { at: 2400, done: 4300, icon: <TbSparkles />, verb: "Task", what: "cm-chicken", sub: true },
+  { at: 2600, done: 4600, icon: <TbSparkles />, verb: "Task", what: "jgmma-web", sub: true },
+  { at: 2800, done: 4900, icon: <TbSparkles />, verb: "Task", what: "safi-remodel", sub: true },
+  { at: 3000, done: 5200, icon: <TbSparkles />, verb: "Task", what: "jsi-cabinetry", sub: true },
+  { at: 5300, done: 6000, icon: <TbTerminal2 />, verb: "Bash", what: "vercel deploy ×4" },
 ];
 
 const SESSIONS = [
-  { repo: "jgmma-web", what: "Owner dashboard" },
-  { repo: "biro-labels", what: "Checkout polish" },
-  { repo: "wingman-ios", what: "Check-in flow" },
-  { repo: "jakeostudio", what: "Home page" },
+  { repo: "client-sites", what: "Preview all four sites" },
+  { repo: "wingman-ios", what: "EQ profile polish" },
+  { repo: "biro-labels", what: "Product pages" },
+  { repo: "jakeostudio", what: "JakeOS home" },
 ];
 
-function Claude({ t, playing, reels }: SceneProps) {
+function Claude({ t, playing }: SceneProps) {
   const focus = t < T.chrome ? 0 : 1;
-  const working = t < 7600;
-  const plan = typed(PLAN, t, 1500, 70);
-  const loading = prog(t, 7300, 8300);
+  const working = t < 6000;
+  const plan = typed(PLAN, t, 1300, 60);
+  const tab = t < T.chrome ? 0 : Math.min(TABS.length - 1, Math.floor((t - T.chrome) / T.per));
+  const tabStart = T.chrome + tab * T.per;
+  const loading = prog(t, tabStart - 200, tabStart + 500);
+  const cur = TABS[tab];
 
   return (
     <>
       <Win
         focus={focus === 0}
-        style={at(0, 0, 66, 100)}
+        style={at(0, 0, 56, 100)}
         bar={
           <span className={s.clBar}>
             <span className={s.clSeg}>
@@ -72,9 +81,9 @@ function Claude({ t, playing, reels }: SceneProps) {
 
         <div className={s.clMain}>
           <div className={s.clHead}>
-            <span className={s.clRepo}>jgmma-web</span>
+            <span className={s.clRepo}>client-sites</span>
             <span className={s.clBranch}>
-              <TbGitBranch /> owner-dashboard
+              <TbGitBranch /> previews
             </span>
           </div>
 
@@ -83,7 +92,7 @@ function Claude({ t, playing, reels }: SceneProps) {
               {ASK}
             </div>
 
-            {t >= 1400 ? (
+            {t >= 1200 ? (
               <div className={s.clReply}>
                 <span className={s.clLogo}>
                   <SiClaude />
@@ -100,13 +109,12 @@ function Claude({ t, playing, reels }: SceneProps) {
                       </li>
                     ))}
                   </ul>
-                  {t >= 6100 ? <p className={s.clNote}>Finished 3 subagents</p> : null}
-                  {t >= 7600 ? (
+                  {t >= 6000 ? (
                     <span className={s.clPreview} data-os="cl-preview">
                       <SiVercel />
                       <span>
-                        <strong>Preview ready</strong>
-                        jgmma-web.vercel.app
+                        <strong>4 previews ready</strong>
+                        Opening them in Chrome
                       </span>
                     </span>
                   ) : null}
@@ -129,14 +137,25 @@ function Claude({ t, playing, reels }: SceneProps) {
 
       <Win
         focus={focus === 1}
-        show={t >= 7200}
-        style={at(38, 15, 62, 72)}
+        show={t >= T.chrome - 500}
+        style={at(30, 9, 70, 82)}
         os="cl-page"
         browser
-        bar={<Tabs tabs={[{ label: "JGMMA", icon: <SiVercel /> }, { label: "Vercel · Deployments" }]} />}
+        bar={
+          <span className={s.tabs}>
+            {TABS.map((x, i) => (
+              <span key={x.key} className={s.tab} data-on={i === tab ? "" : undefined} data-os={`cl-tab-${i}`}>
+                <span className={s.tabIcon}>
+                  <TbWorld />
+                </span>
+                <span className={s.tabLabel}>{x.label}</span>
+              </span>
+            ))}
+          </span>
+        }
       >
-        <Page url="jgmma-web.vercel.app" loading={loading}>
-          <SceneVideo clip={clipFor("jgmma", reels)} playing={playing && t >= T.chrome - 300} zoom={reels.jgmma ? 1 : 1.4} />
+        <Page url={cur.url} loading={loading}>
+          {t >= T.chrome - 400 ? <SceneVideo key={cur.key} clip={SITES[cur.key]} playing={playing} /> : null}
         </Page>
       </Win>
     </>
@@ -146,9 +165,9 @@ function Claude({ t, playing, reels }: SceneProps) {
 const scene: SceneDef = {
   duration: T.end,
   cues: [
-    { at: 1000, to: "cl-thread" },
-    { at: 7650, to: "cl-preview", click: true },
-    { at: T.chrome + 900, to: "cl-page" },
+    { at: 900, to: "cl-thread" },
+    { at: 6050, to: "cl-preview", click: true },
+    ...[1, 2, 3].map((i) => ({ at: T.chrome + i * T.per - 650, to: `cl-tab-${i}`, click: true })),
   ],
   apps: [
     [0, "Claude"],

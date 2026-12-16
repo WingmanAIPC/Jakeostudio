@@ -1,10 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { TbArrowDown, TbRefresh } from "react-icons/tb";
 import type { ReelSlot } from "../../../lib/media";
-import { ArrowRight } from "../../site/ui";
 import Desktop from "./Desktop";
-import { DOCK, noteById, SPACES, type Note } from "./data";
+import { AppIcon, DOCK, noteById, SPACES, type Note } from "./data";
 import type { Cue } from "./scenes/types";
 import { osStore, type TourState } from "./store";
 import os from "./jakeos.module.css";
@@ -12,8 +9,9 @@ import os from "./jakeos.module.css";
 /*
  * JakeOS: the home page opens on Jake's Mac. Desktop 1 is his introduction.
  * After a few seconds his cursor zooms out to Mission Control and walks
- * through the other desktops, where his apps and agents work in parallel:
- * sketching and assets, Claude, the Grok Bot agent team, Xcode and Cursor.
+ * through the other desktops in order: Design (Photoshop, Figma), Xcode, Claude
+ * Code, Grok Bot, Grok Build and After Effects, then loops back to the start,
+ * where the sun rises over the earth again.
  *
  * - The tour pauses when the desktop scrolls away or the tab is hidden.
  * - Any click, tap, swipe or Tab inside hands control to the visitor, who can
@@ -29,19 +27,17 @@ type Toast = Note & { key: number; leaving?: boolean };
 
 const CANCEL = Symbol("tour-cancelled");
 /** How long the introduction holds before the tour moves on */
-const DESK_HOLD = 6400;
+const DESK_HOLD = 7600;
 
 /** Which notification arrives (ms into each desktop) while the tour is there. */
 const NOTE_PLAN: Record<number, [number, string][]> = {
-  0: [
-    [1300, "builda"],
-    [3900, "xcode"],
-  ],
-  1: [[5200, "claude"]],
-  2: [[3800, "randy"]],
-  3: [[3200, "cursor"]],
-  4: [[3000, "vercel"]],
-  5: [[3400, "premiere"]],
+  0: [[3600, "opbot"]],
+  1: [[6200, "figma"]],
+  2: [[7400, "xcode"]],
+  3: [[5200, "claude"]],
+  4: [[6000, "vercel"]],
+  5: [[7000, "grokbuild"]],
+  6: [[6400, "ae"]],
 };
 
 type McTile = { mx: number; my: number; ms: number };
@@ -71,6 +67,8 @@ export default function JakeOS({
   const [cursorOn, setCursorOn] = useState(false);
   const [ripple, setRipple] = useState(0);
   const [mc, setMc] = useState<McTile[]>([]);
+  /** Bumps each time the tour comes back to the start, to replay the sunrise. */
+  const [dawn, setDawn] = useState(0);
 
   const modeRef = useRef<TourState>("idle");
   const activeRef = useRef(0);
@@ -261,32 +259,39 @@ export default function JakeOS({
       setMode("auto");
       try {
         let i = from;
-        if (i === 0) {
-          if (activeRef.current !== 0) go(0);
-          scheduleNotes(0, id);
-          await sleep(DESK_HOLD, id);
+        let first = from;
+        for (;;) {
+          if (i === 0) {
+            if (activeRef.current !== 0) go(0);
+            scheduleNotes(0, id);
+            await sleep(DESK_HOLD, id);
+            await moveTo("mc", id);
+            await click(id);
+            setOverview(true);
+            await sleep(2300, id);
+            await moveTo("tile-1", id);
+            await click(id);
+            i = 1;
+          }
+          for (; i < SPACES.length; i++) {
+            if (activeRef.current !== i || i === first) go(i);
+            scheduleNotes(i, id);
+            await waitScene(i, id);
+          }
           await moveTo("mc", id);
           await click(id);
           setOverview(true);
-          await sleep(2300, id);
-          await moveTo("tile-1", id);
+          await sleep(2000, id);
+          await moveTo("tile-0", id);
           await click(id);
-          i = 1;
+          go(0);
+          // Back at the start: the sun comes up over the earth again.
+          setDawn((d) => d + 1);
+          setCursorOn(false);
+          await sleep(1400, id);
+          i = 0;
+          first = -1;
         }
-        for (; i < SPACES.length; i++) {
-          if (activeRef.current !== i || i === from) go(i);
-          scheduleNotes(i, id);
-          await waitScene(i, id);
-        }
-        await moveTo("mc", id);
-        await click(id);
-        setOverview(true);
-        await sleep(2000, id);
-        await moveTo("tile-0", id);
-        await click(id);
-        go(0);
-        await sleep(600, id);
-        setMode("done");
       } catch (e) {
         if (e !== CANCEL) throw e;
       }
@@ -436,13 +441,12 @@ export default function JakeOS({
     const el = spacesRef.current;
     if (!el) return;
     const calc = () => {
-      // The dock stands on the left edge on wide screens: keep the grid clear of it.
-      const side = window.innerWidth >= 1024 ? 88 : 0;
+      const side = 0;
       const W = el.clientWidth - side;
       const H = el.clientHeight;
       const n = SPACES.length;
       const tall = W < H * 0.95;
-      const cols = tall ? 2 : 3;
+      const cols = tall ? 2 : 4;
       const rows = Math.ceil(n / cols);
       const gap = tall ? 16 : 30;
       const label = tall ? 24 : 30;
@@ -478,7 +482,6 @@ export default function JakeOS({
 
   const tourOn = mode === "auto" || mode === "paused";
   const running = heroIn && visible && mode !== "paused";
-  const space = SPACES[active];
 
   return (
     <section
@@ -488,7 +491,7 @@ export default function JakeOS({
       data-overview={overview ? "" : undefined}
       data-reduced={reduced ? "" : undefined}
     >
-      <Wallpaper />
+      <Wallpaper key={dawn} />
 
       <div className={os.menuSpace} aria-hidden />
 
@@ -500,7 +503,7 @@ export default function JakeOS({
               const content = (
                 <>
                   <span className={os.dockIcon} aria-hidden>
-                    {d.glyph}
+                    <AppIcon app={d.id} />
                   </span>
                   <span className={os.dockTip} aria-hidden>
                     {d.label}
@@ -590,7 +593,7 @@ export default function JakeOS({
               >
                 <div className={os.spaceInner}>
                   {i === 0 ? (
-                    <Desktop portrait={portrait} onOpen={userGo} />
+                    <Desktop key={dawn} portrait={portrait} />
                   ) : kit ? (
                     <kit.SceneHost
                       id={s.id}
@@ -641,10 +644,12 @@ export default function JakeOS({
           {toasts.map((n) => (
             <li key={n.key} className={os.toast} data-leaving={n.leaving ? "" : undefined}>
               <button type="button" tabIndex={-1} onClick={() => userGo(n.space)}>
-                <span className={os.toastIcon}>{n.glyph}</span>
+                <span className={os.toastIcon}>
+                  <AppIcon app={n.app} />
+                </span>
                 <span className={os.toastText}>
                   <span className={os.toastApp}>
-                    {n.app}
+                    {n.appName}
                     <span>now</span>
                   </span>
                   <strong>{n.title}</strong>
@@ -655,41 +660,6 @@ export default function JakeOS({
           ))}
         </ol>
 
-        <div className={os.hud} data-show={overview ? undefined : ""} data-desk={active === 0 ? "" : undefined}>
-          {active === 0 ? (
-            <div className={os.hudInner} key="desk">
-              {mode === "done" || mode === "manual" ? (
-                <button type="button" className={os.hudBtn} onClick={() => run(0)}>
-                  <TbRefresh aria-hidden /> {mode === "done" ? "Replay the tour" : "Watch me work"}
-                </button>
-              ) : null}
-              <a href="#work" className={os.hudLink}>
-                Selected work <TbArrowDown aria-hidden />
-              </a>
-            </div>
-          ) : (
-            <div className={os.hudInner} key={space.id}>
-              <span className={os.hudIndex} aria-hidden>
-                {String(active + 1).padStart(2, "0")}
-                <span>/{String(SPACES.length).padStart(2, "0")}</span>
-              </span>
-              <p className={os.hudCaption}>
-                <strong>{space.name}.</strong> {space.caption}
-              </p>
-              {space.link ? (
-                space.link.href.startsWith("#") ? (
-                  <a href={space.link.href} className={os.hudLink} data-os="hud-link">
-                    {space.link.label} <ArrowRight className="h-3.5 w-3.5" />
-                  </a>
-                ) : (
-                  <Link href={space.link.href} className={os.hudLink} data-os="hud-link">
-                    {space.link.label} <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                )
-              ) : null}
-            </div>
-          )}
-        </div>
       </div>
 
       <div ref={cursorRef} className={os.cursor} data-on={cursorOn && tourOn ? "" : undefined} aria-hidden>
@@ -710,44 +680,31 @@ export default function JakeOS({
 }
 
 /* ───────────────────────── Wallpaper ─────────────────────────
-   After Jake's own desktop: moon jellies drifting up through deep blue-violet
-   water, with a faint dot grid. Pure CSS, no image. */
-
-const JELLIES = [
-  { x: "6%", s: 150, d: 64, delay: -6, o: 0.6, b: 0 },
-  { x: "19%", s: 74, d: 46, delay: -31, o: 0.5, b: 0.5 },
-  { x: "31%", s: 300, d: 96, delay: -64, o: 0.2, b: 7 },
-  { x: "47%", s: 58, d: 40, delay: -12, o: 0.45, b: 0 },
-  { x: "58%", s: 128, d: 58, delay: -40, o: 0.45, b: 0 },
-  { x: "72%", s: 230, d: 80, delay: -20, o: 0.36, b: 2 },
-  { x: "86%", s: 96, d: 52, delay: -46, o: 0.55, b: 0 },
-  { x: "93%", s: 360, d: 110, delay: -80, o: 0.16, b: 12 },
-  { x: "39%", s: 110, d: 70, delay: -52, o: 0.32, b: 1 },
-];
+   The earth from orbit: black space, a few stars and the planet's curve along
+   the bottom. On load the sun climbs over the limb and daylight spreads across
+   part of the earth. Rendered images (public/jakeos/earth-*.webp), animated
+   with CSS only. */
 
 function Wallpaper() {
   return (
     <div className={os.wall} aria-hidden>
-      <span className={os.wallDots} />
-      {JELLIES.map((j, i) => (
-        <span
-          key={i}
-          className={os.jelly}
-          style={
-            {
-              "--x": j.x,
-              "--s": `${j.s}px`,
-              "--d": `${j.d}s`,
-              "--delay": `${j.delay}s`,
-              "--o": j.o,
-              "--b": `${j.b}px`,
-            } as React.CSSProperties
-          }
-        >
-          <span className={os.jellyBell} />
-        </span>
-      ))}
-      <span className={os.wallGrain} />
+      <span className={os.stars} />
+      <div className={os.stage}>
+        <span className={os.sunGlow} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className={os.earth} src="/jakeos/earth-night.webp" alt="" width={2000} height={1250} decoding="async" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          className={`${os.earth} ${os.earthLit}`}
+          src="/jakeos/earth-lit.webp"
+          alt=""
+          width={2000}
+          height={1250}
+          decoding="async"
+        />
+        <span className={os.sun} />
+        <span className={os.flare} />
+      </div>
     </div>
   );
 }

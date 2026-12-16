@@ -1,17 +1,16 @@
 import React from "react";
-import { SiClaude, SiFigma, SiGooglechrome, SiVercel, SiXcode } from "react-icons/si";
+import { SiAppstore, SiClaude, SiVercel, SiXcode } from "react-icons/si";
 import { TbBrush, TbFileText, TbHammer, TbMail } from "react-icons/tb";
 import { CONTACT } from "../../../lib/siteConfig";
 import os from "./jakeos.module.css";
 
 /*
  * JakeOS content: the desktops (spaces), the dock and the notifications.
- * Every app here is one Jake uses (his Mac dock, Dec 2026, plus Procreate on
- * the iPad and the Adobe apps he named). Every project fact comes from the
- * case studies on this site.
+ * The chrome is black and white; each app keeps its own icon colours so it is
+ * recognisable at a glance. Every project fact comes from the case studies.
  */
 
-export type SpaceId = "desktop" | "create" | "claude" | "agents" | "xcode" | "cursor";
+export type SpaceId = "desktop" | "design" | "xcode" | "claude" | "grokbot" | "grokbuild" | "aftereffects";
 
 export interface Space {
   id: SpaceId;
@@ -19,57 +18,26 @@ export interface Space {
   name: string;
   /** Frontmost app when the space opens (menu bar) */
   app: string;
-  caption?: string;
-  link?: { label: string; href: string };
 }
 
 export const SPACES: Space[] = [
   { id: "desktop", name: "Desktop", app: "Finder" },
-  {
-    id: "create",
-    name: "Create",
-    app: "Procreate",
-    caption: "Sketch in Procreate, build assets in Adobe, lay out screens in Figma.",
-    link: { label: "See the artwork", href: "#posters" },
-  },
-  {
-    id: "claude",
-    name: "Claude",
-    app: "Claude",
-    caption: "Agents write the code. I direct, review and test.",
-    link: { label: "JGMMA case study", href: "/work/jgmma" },
-  },
-  {
-    id: "agents",
-    name: "Agents",
-    app: "Grok Bot",
-    caption: "My agent team researches, builds, deploys, and drives a browser to test.",
-    link: { label: "All projects", href: "/work" },
-  },
-  {
-    id: "xcode",
-    name: "Xcode",
-    app: "Xcode",
-    caption: "Hands-on in SwiftUI. Wingman: designed and built solo, live on the App Store.",
-    link: { label: "Wingman case study", href: "/work/wingman" },
-  },
-  {
-    id: "cursor",
-    name: "Cursor",
-    app: "Cursor",
-    caption: "Hands-on in Cursor. Biro Labels: a Next.js storefront with Stripe checkout.",
-    link: { label: "Biro Labels case study", href: "/work/biro-labels" },
-  },
+  { id: "design", name: "Design", app: "Photoshop" },
+  { id: "xcode", name: "Xcode", app: "Xcode" },
+  { id: "claude", name: "Claude Code", app: "Claude" },
+  { id: "grokbot", name: "Grok Bot", app: "Grok Bot" },
+  { id: "grokbuild", name: "Grok Build", app: "Grok Build" },
+  { id: "aftereffects", name: "After Effects", app: "After Effects" },
 ];
 
-/* ───────────────────────── App glyphs (clear, single-colour icons) ───────────────────────── */
+/* ───────────────────────── App glyphs ───────────────────────── */
 
 export function Letters({ children }: { children: string }) {
   return <span className={os.letters}>{children}</span>;
 }
 
 /** Grok Bot: a round agent with two eyes. `eyes` colours the eyes for the coloured avatars. */
-export function BlobGlyph({ className, eyes = "#0b0b1a" }: { className?: string; eyes?: string }) {
+export function BlobGlyph({ className, eyes = "#000" }: { className?: string; eyes?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden>
       <path
@@ -81,28 +49,108 @@ export function BlobGlyph({ className, eyes = "#0b0b1a" }: { className?: string;
   );
 }
 
-/** Cursor: a hexagon with a pointer in it. */
-export function CursorGlyph({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden fill="none">
-      <path d="M16 3.6l10.8 6.2v12.4L16 28.4 5.2 22.2V9.8z" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
-      <path d="M11.4 10.8l10.4 5-4.5 1.5-2 4.4z" fill="currentColor" />
-    </svg>
-  );
-}
-
 /** The jo monogram, Jake's own mark, stands in for Finder. */
 export function JoGlyph() {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src="/optimized/jo-mark.webp" alt="" width={200} height={249} className={os.joGlyph} />;
 }
 
+/** Figma's five-shape mark in its own colours. */
+export function FigmaMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 38 57" className={className} aria-hidden>
+      <path d="M19 28.5a9.5 9.5 0 1 1 19 0 9.5 9.5 0 0 1-19 0z" fill="#1ABCFE" />
+      <path d="M0 47.5A9.5 9.5 0 0 1 9.5 38H19v9.5a9.5 9.5 0 1 1-19 0z" fill="#0ACF83" />
+      <path d="M19 0v19h9.5a9.5 9.5 0 1 0 0-19H19z" fill="#FF7262" />
+      <path d="M0 9.5A9.5 9.5 0 0 0 9.5 19H19V0H9.5A9.5 9.5 0 0 0 0 9.5z" fill="#F24E1E" />
+      <path d="M0 28.5A9.5 9.5 0 0 0 9.5 38H19V19H9.5A9.5 9.5 0 0 0 0 28.5z" fill="#A259FF" />
+    </svg>
+  );
+}
+
+export type AppKey =
+  | "jo"
+  | "ps"
+  | "ai"
+  | "figma"
+  | "xcode"
+  | "claude"
+  | "grokbot"
+  | "grokbuild"
+  | "chrome"
+  | "ae"
+  | "pr"
+  | "resume"
+  | "mail"
+  | "vercel"
+  | "procreate"
+  | "appstore";
+
+/** A full app icon tile in the app's own colours. Sized by its parent (font-size sets the glyph). */
+export function AppIcon({ app, className = "" }: { app: AppKey; className?: string }) {
+  let glyph: React.ReactNode = null;
+  switch (app) {
+    case "jo":
+      glyph = <JoGlyph />;
+      break;
+    case "ps":
+      glyph = <Letters>Ps</Letters>;
+      break;
+    case "ai":
+      glyph = <Letters>Ai</Letters>;
+      break;
+    case "ae":
+      glyph = <Letters>Ae</Letters>;
+      break;
+    case "pr":
+      glyph = <Letters>Pr</Letters>;
+      break;
+    case "figma":
+      glyph = <FigmaMark className={os.figmaMark} />;
+      break;
+    case "xcode":
+      glyph = <SiXcode />;
+      break;
+    case "claude":
+      glyph = <SiClaude />;
+      break;
+    case "grokbot":
+      glyph = <BlobGlyph eyes="#000" />;
+      break;
+    case "grokbuild":
+      glyph = <TbHammer />;
+      break;
+    case "chrome":
+      glyph = <span className={os.chromeMark} />;
+      break;
+    case "resume":
+      glyph = <TbFileText />;
+      break;
+    case "mail":
+      glyph = <TbMail />;
+      break;
+    case "vercel":
+      glyph = <SiVercel />;
+      break;
+    case "procreate":
+      glyph = <TbBrush />;
+      break;
+    case "appstore":
+      glyph = <SiAppstore />;
+      break;
+  }
+  return (
+    <span className={`${os.appIcon} ${className}`} data-app={app} aria-hidden>
+      {glyph}
+    </span>
+  );
+}
+
 /* ───────────────────────── Dock ───────────────────────── */
 
 export type DockItem = {
-  id: string;
+  id: AppKey;
   label: string;
-  glyph: React.ReactNode;
   /** Space it opens */
   space?: number;
   href?: string;
@@ -114,36 +162,34 @@ export type DockItem = {
 };
 
 export const DOCK: DockItem[] = [
-  { id: "finder", label: "Desktop", glyph: <JoGlyph />, space: 0, compact: true },
-  { id: "procreate", label: "Procreate", glyph: <TbBrush />, space: 1 },
-  { id: "figma", label: "Figma", glyph: <SiFigma />, space: 1, compact: true },
-  { id: "photoshop", label: "Photoshop", glyph: <Letters>Ps</Letters>, space: 1 },
-  { id: "illustrator", label: "Illustrator", glyph: <Letters>Ai</Letters>, space: 1 },
-  { id: "premiere", label: "Premiere Pro", glyph: <Letters>Pr</Letters>, space: 1 },
-  { id: "aftereffects", label: "After Effects", glyph: <Letters>Ae</Letters>, space: 1 },
-  { id: "claude", label: "Claude", glyph: <SiClaude />, space: 2, compact: true, divider: true },
-  { id: "grokbot", label: "Grok Bot", glyph: <BlobGlyph />, space: 3, compact: true },
-  { id: "grokbuild", label: "Grok Build", glyph: <TbHammer />, space: 4 },
-  { id: "xcode", label: "Xcode", glyph: <SiXcode />, space: 4, compact: true },
-  { id: "cursor", label: "Cursor", glyph: <CursorGlyph />, space: 5, compact: true },
-  { id: "chrome", label: "Chrome", glyph: <SiGooglechrome />, space: 5 },
-  { id: "resume", label: "Resume.pdf", glyph: <TbFileText />, href: CONTACT.resume, external: true, divider: true },
-  { id: "mail", label: "Email Jake", glyph: <TbMail />, href: CONTACT.mailto, compact: true },
+  { id: "jo", label: "Desktop", space: 0, compact: true },
+  { id: "ps", label: "Photoshop", space: 1, compact: true, divider: true },
+  { id: "ai", label: "Illustrator", space: 1 },
+  { id: "figma", label: "Figma", space: 1 },
+  { id: "xcode", label: "Xcode", space: 2, compact: true, divider: true },
+  { id: "claude", label: "Claude", space: 3, compact: true },
+  { id: "grokbot", label: "Grok Bot", space: 4, compact: true },
+  { id: "grokbuild", label: "Grok Build", space: 5, compact: true },
+  { id: "chrome", label: "Google Chrome", space: 3 },
+  { id: "ae", label: "After Effects", space: 6, compact: true, divider: true },
+  { id: "pr", label: "Premiere Pro", space: 6 },
+  { id: "resume", label: "Resume.pdf", href: CONTACT.resume, external: true, divider: true },
+  { id: "mail", label: "Email Jake", href: CONTACT.mailto },
 ];
 
 /* ───────────────────────── Notifications ─────────────────────────
-   Agents and apps finishing work on other desktops while you watch one. */
+   Apps and agents finishing work on other desktops while you watch one. */
 
-export type Note = { id: string; glyph: React.ReactNode; app: string; title: string; body: string; space: number };
+export type Note = { id: string; app: AppKey; appName: string; title: string; body: string; space: number };
 
 export const NOTES: Note[] = [
-  { id: "builda", glyph: <BlobGlyph />, app: "Grok Bot", title: "BUILDA BOY", body: "The JGMMA dashboard preview is live.", space: 3 },
-  { id: "xcode", glyph: <SiXcode />, app: "Xcode", title: "Build Succeeded", body: "WingmanPro on the iOS Simulator", space: 4 },
-  { id: "claude", glyph: <SiClaude />, app: "Claude", title: "Claude", body: "Finished 3 subagents on jgmma-web.", space: 2 },
-  { id: "cursor", glyph: <CursorGlyph />, app: "Cursor", title: "Cursor Agent", body: "The Stripe webhook change is ready to review.", space: 5 },
-  { id: "vercel", glyph: <SiVercel />, app: "Vercel", title: "Deployment ready", body: "biro-labels is live.", space: 5 },
-  { id: "premiere", glyph: <Letters>Pr</Letters>, app: "Premiere Pro", title: "Export complete", body: "Cloverleaf outro", space: 1 },
-  { id: "randy", glyph: <BlobGlyph />, app: "Grok Bot", title: "RESEARCH RANDY", body: "References for the Biro Labels product pages are in.", space: 3 },
+  { id: "figma", app: "figma", appName: "Figma", title: "Wingman 2.5", body: "New comments on the EQ profile screens.", space: 1 },
+  { id: "xcode", app: "xcode", appName: "Xcode", title: "Build Succeeded", body: "Wingman 2.5 on iPhone 17 Pro", space: 2 },
+  { id: "claude", app: "claude", appName: "Claude", title: "Claude Code", body: "Four site previews are live on Vercel.", space: 3 },
+  { id: "opbot", app: "grokbot", appName: "Grok Bot", title: "OPBOT", body: "The Operator Labs launch film is ready to post.", space: 4 },
+  { id: "vercel", app: "vercel", appName: "Vercel", title: "Deployment ready", body: "birolabels.com is live.", space: 5 },
+  { id: "ae", app: "ae", appName: "After Effects", title: "Render complete", body: "STARGIRL_final.mp4", space: 6 },
+  { id: "grokbuild", app: "grokbuild", appName: "Grok Build", title: "Grok Build", body: "The Stripe webhook change is ready to review.", space: 5 },
 ];
 
 export const noteById = (id: string) => NOTES.find((n) => n.id === id)!;

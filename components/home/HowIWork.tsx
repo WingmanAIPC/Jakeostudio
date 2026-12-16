@@ -1,46 +1,38 @@
 import React from "react";
-import { SiAppstore, SiVercel } from "react-icons/si";
 import { willShow } from "../site/Todo";
 import { ui } from "../site/ui";
-import { DOCK } from "./jakeos/data";
+import { AppIcon, type AppKey } from "./jakeos/data";
 import SectionHead from "./SectionHead";
 import home from "./home.module.css";
 
 /*
  * Jake's process in his own words (Dec 2026): sketch in Procreate, build assets
  * in the Adobe Suite or find references online, then direct AI agents to build
- * apps, tools and websites, hands-on in Xcode and Cursor where needed.
- * The tool icons are the same glass icons as the JakeOS dock.
+ * apps, tools and websites, hands-on in Xcode and Grok Build (formerly Cursor).
+ * The tool icons are the same brand-colour icons as the JakeOS dock.
  */
 
-type Tool = { id: string; label: string; glyph: React.ReactNode };
+type Tool = { id: AppKey; label: string };
 
-function dock(id: string): Tool {
-  const item = DOCK.find((d) => d.id === id);
-  if (!item) throw new Error(`No dock icon "${id}"`);
-  return { id, label: item.label, glyph: item.glyph };
-}
+const tool = (id: AppKey, label: string): Tool => ({ id, label });
 
 const STEPS: { title: string; line: string; tools: Tool[] }[] = [
-  { title: "Sketch", line: "I sketch ideas in Procreate.", tools: [dock("procreate")] },
+  { title: "Sketch", line: "I sketch ideas in Procreate.", tools: [tool("procreate", "Procreate")] },
   {
     title: "Design",
     line: "Assets in the Adobe Suite, or references found online to emulate.",
-    tools: [dock("photoshop"), dock("illustrator"), dock("aftereffects"), dock("figma")],
+    tools: [tool("ps", "Photoshop"), tool("ai", "Illustrator"), tool("ae", "After Effects"), tool("figma", "Figma")],
   },
   {
     title: "Direct",
     line: "AI agents build apps, tools and websites, several at once. I direct them.",
-    tools: [dock("claude"), dock("grokbot"), dock("grokbuild")],
+    tools: [tool("claude", "Claude"), tool("grokbot", "Grok Bot"), tool("grokbuild", "Grok Build")],
   },
-  { title: "Build", line: "Hands-on in Xcode and Cursor.", tools: [dock("xcode"), dock("cursor")] },
+  { title: "Build", line: "Hands-on in Xcode and Grok Build.", tools: [tool("xcode", "Xcode"), tool("grokbuild", "Grok Build")] },
   {
     title: "Ship",
     line: "Sites deploy on Vercel. Wingman is live on the App Store.",
-    tools: [
-      { id: "vercel", label: "Vercel", glyph: <SiVercel /> },
-      { id: "appstore", label: "App Store", glyph: <SiAppstore /> },
-    ],
+    tools: [tool("vercel", "Vercel"), tool("appstore", "App Store")],
   },
 ];
 
@@ -56,7 +48,7 @@ export default function HowIWork() {
               <ul className={home.stepTools} aria-label="Tools">
                 {s.tools.map((t) => (
                   <li key={t.id} className={home.tool} title={t.label}>
-                    <span aria-hidden>{t.glyph}</span>
+                    <AppIcon app={t.id} />
                     <span className="sr-only">{t.label}</span>
                   </li>
                 ))}

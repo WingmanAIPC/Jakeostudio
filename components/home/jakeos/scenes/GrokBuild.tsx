@@ -1,19 +1,29 @@
 import React from "react";
 import { SiTypescript } from "react-icons/si";
-import { TbChevronDown, TbChevronRight, TbFiles, TbGitBranch, TbPuzzle, TbSearch, TbSettings } from "react-icons/tb";
-import { clipFor } from "../../../../lib/media";
-import { CursorGlyph } from "../data";
-import { at, Code, Page, prog, SceneVideo, Status, Tabs, typed, Win } from "./kit";
+import {
+  TbChevronDown,
+  TbChevronRight,
+  TbFiles,
+  TbGitBranch,
+  TbHammer,
+  TbPuzzle,
+  TbSearch,
+  TbSettings,
+  TbWorld,
+} from "react-icons/tb";
+import { at, Code, Page, prog, SceneVideo, Status, typed, Win } from "./kit";
+import { SITES } from "./sites";
 import type { SceneDef, SceneProps } from "./types";
 import s from "./scenes.module.css";
 
 /*
- * Desktop 6, Cursor: hands-on with the Biro Labels storefront. Cursor's agent
- * adds the Stripe-to-QuickBooks handoff to the checkout webhook, Jake reviews
- * and accepts it, and the live store opens in Chrome.
+ * Desktop 6, Grok Build (formerly Cursor): hands-on with the Biro Labels
+ * storefront. The agent adds the Stripe-to-QuickBooks handoff to the checkout
+ * webhook, Jake accepts it, and Chrome walks through the live store: brands,
+ * a product, its gallery and related labels.
  */
 
-const T = { edit: 3000, accept: 7000, chrome: 7900, end: 12600 };
+const T = { edit: 2400, accept: 5600, chrome: 6400, end: 6400 + 16800 };
 
 const BEFORE = [
   'import { stripe } from "@/lib/stripe";',
@@ -46,9 +56,9 @@ const AFTER = ["  return Response.json({ received: true });", "}"];
 const ASK = "When a Stripe checkout completes, mark the order paid and hand it to QuickBooks.";
 
 const STEPS: { at: number; done: number; text: string }[] = [
-  { at: 1900, done: 2600, text: "Read lib/quickbooks.ts" },
-  { at: 2700, done: 6000, text: "Edit app/api/webhooks/stripe/route.ts" },
-  { at: 6100, done: 6800, text: "Run npm run typecheck" },
+  { at: 1500, done: 2200, text: "Read lib/quickbooks.ts" },
+  { at: 2300, done: 4700, text: "Edit app/api/webhooks/stripe/route.ts" },
+  { at: 4800, done: 5400, text: "Run npm run typecheck" },
 ];
 
 const FILES: { name: string; depth: number; folder?: boolean; on?: boolean }[] = [
@@ -63,17 +73,17 @@ const FILES: { name: string; depth: number; folder?: boolean; on?: boolean }[] =
   { name: "components", depth: 0, folder: true },
 ];
 
-function Cursor({ t, playing, reels }: SceneProps) {
+function GrokBuild({ t, playing }: SceneProps) {
   const focus = t < T.chrome ? 0 : 1;
-  const added = Math.floor(prog(t, T.edit, 6000) * ADDED.length);
+  const added = Math.floor(prog(t, T.edit, 4700) * ADDED.length);
   const lines = [...BEFORE, ...ADDED.slice(0, added), ...AFTER];
   const marks = new Set(Array.from({ length: added }, (_, i) => BEFORE.length + i));
   const accepted = t >= T.accept;
-  const ask = typed(ASK, t, 300, 80);
+  const ask = typed(ASK, t, 200, 90);
 
   return (
     <>
-      <Win title="route.ts — biro-labels" focus={focus === 0} style={at(0, 0, 68, 100)}>
+      <Win title="route.ts — biro-labels · Grok Build" focus={focus === 0} style={at(0, 0, 64, 100)}>
         <div className={s.cuActivity}>
           <TbFiles data-on="" />
           <TbSearch />
@@ -101,10 +111,10 @@ function Cursor({ t, playing, reels }: SceneProps) {
         </div>
         <div className={s.cuAgent} data-os="cu-agent">
           <p className={s.cuAgentHead}>
-            <CursorGlyph className={s.cuGlyph} /> Agent
+            <TbHammer className={s.cuGlyph} /> Grok Build
           </p>
           <p className={s.cuAsk}>{ask}</p>
-          {t >= 1800 ? (
+          {t >= 1400 ? (
             <ul className={s.cuSteps}>
               {STEPS.filter((x) => t >= x.at).map((x) => (
                 <li key={x.text}>
@@ -114,7 +124,7 @@ function Cursor({ t, playing, reels }: SceneProps) {
               ))}
             </ul>
           ) : null}
-          {t >= 6200 ? (
+          {t >= 4900 ? (
             <div className={s.cuReview}>
               <span>
                 route.ts <b>+{ADDED.length - 1}</b>
@@ -132,14 +142,26 @@ function Cursor({ t, playing, reels }: SceneProps) {
 
       <Win
         focus={focus === 1}
-        show={t >= 7300}
-        style={at(40, 15, 60, 72)}
+        show={t >= T.chrome - 600}
+        style={at(22, 3, 78, 92)}
         os="cu-page"
         browser
-        bar={<Tabs tabs={[{ label: "Biro Labels" }, { label: "Stripe · Payments" }]} />}
+        bar={
+          <span className={s.tabs}>
+            <span className={s.tab} data-on="">
+              <span className={s.tabIcon}>
+                <TbWorld />
+              </span>
+              <span className={s.tabLabel}>Biro Labels</span>
+            </span>
+            <span className={s.tab}>
+              <span className={s.tabLabel}>Stripe · Payments</span>
+            </span>
+          </span>
+        }
       >
-        <Page url="birolabels.com" loading={prog(t, 7400, 8400)}>
-          <SceneVideo clip={clipFor("biro-labels", reels)} playing={playing && t >= T.chrome - 300} zoom={reels["biro-labels"] ? 1 : 1.16} />
+        <Page url="birolabels.com" loading={prog(t, T.chrome - 500, T.chrome + 300)}>
+          {t >= T.chrome - 400 ? <SceneVideo clip={SITES.biro} playing={playing} /> : null}
         </Page>
       </Win>
     </>
@@ -151,13 +173,13 @@ const scene: SceneDef = {
   cues: [
     { at: 1000, to: "cu-agent" },
     { at: T.accept - 500, to: "cu-accept", click: true },
-    { at: T.chrome + 600, to: "cu-page" },
+    { at: T.chrome + 900, to: "cu-page" },
   ],
   apps: [
-    [0, "Cursor"],
+    [0, "Grok Build"],
     [T.chrome, "Google Chrome"],
   ],
-  Comp: Cursor,
+  Comp: GrokBuild,
 };
 
 export default scene;
