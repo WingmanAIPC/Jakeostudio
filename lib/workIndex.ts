@@ -67,7 +67,7 @@ const WORK_COPY: WorkCopy[] = [
     sector: "EQ coach for iOS",
     year: "2024 — Now",
     summary:
-      "A native iOS companion that reads how you communicate and coaches you through it. Designed, built, and shipped solo.",
+      "A daily life coach powered by AI and a smart emotional intelligence system.",
     scope: [
       { label: "Product design", icon: "app" },
       { label: "SwiftUI build", icon: "code" },

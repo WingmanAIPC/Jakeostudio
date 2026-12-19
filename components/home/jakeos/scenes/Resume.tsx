@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   TbBookmark,
   TbChevronDown,
@@ -21,16 +21,20 @@ import s from "./scenes.module.css";
  * Desktop 8, Resume: Jake's resume open in Acrobat. The cursor picks the
  * highlighter and marks his Adobe title; nothing scrolls by itself. The page
  * (public/jakeos/resume) fits the window's width and the visitor scrolls it
- * like a real PDF, with a wheel, trackpad or finger.
+ * like a real PDF, with a wheel, trackpad or finger; − and + zoom it.
  */
 
 const T = { mark: 1800, marked: 3200, share: 7600, end: 10500 };
 
 /* The page, 1700 × 2200; the highlight sits on "Adobe U.S. National Champion." (percent of the page) */
-const MARK = { x: 6.4, y: 27.6, w: 23.6, h: 1.9 };
+const MARK = { x: 6.3, y: 25.9, w: 23.6, h: 1.8 };
+/** Zoom steps for the − and + buttons: fit width, then larger */
+const ZOOMS = [1, 1.25, 1.5, 2];
 
 function Resume({ t }: SceneProps) {
   const mark = prog(t, T.mark, T.marked);
+  const [z, setZ] = useState(0);
+  const zoom = ZOOMS[z];
 
   return (
     <Win
@@ -79,15 +83,16 @@ function Resume({ t }: SceneProps) {
           </aside>
           <div className={s.acView} data-os="ac-page">
             <div className={s.acScroll}>
-            <div className={s.acPage}>
+            <div className={s.acPage} style={{ "--z": zoom } as React.CSSProperties}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/jakeos/resume/resume-760.webp"
-                srcSet="/jakeos/resume/resume-760.webp 760w, /jakeos/resume/resume-1400.webp 1400w"
-                sizes="(min-width: 1024px) 760px, 90vw"
+                srcSet="/jakeos/resume/resume-760.webp 760w, /jakeos/resume/resume-1400.webp 1400w, /jakeos/resume/resume-2550.webp 2550w"
+                sizes={`${Math.round(760 * zoom)}px`}
                 alt=""
                 width={1400}
                 height={1812}
+                draggable={false}
                 loading="lazy"
                 decoding="async"
               />
@@ -104,7 +109,25 @@ function Resume({ t }: SceneProps) {
             </div>
             </div>
             <span className={s.acZoom}>
-              <TbMinus /> Fit width <TbPlus />
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label="Zoom out"
+                disabled={z === 0}
+                onClick={() => setZ((v) => Math.max(0, v - 1))}
+              >
+                <TbMinus />
+              </button>
+              <b>{z === 0 ? "Fit width" : `${Math.round(zoom * 100)}%`}</b>
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label="Zoom in"
+                disabled={z === ZOOMS.length - 1}
+                onClick={() => setZ((v) => Math.min(ZOOMS.length - 1, v + 1))}
+              >
+                <TbPlus />
+              </button>
             </span>
             <span className={s.acCount}>
               1 / 1 <TbChevronDown />

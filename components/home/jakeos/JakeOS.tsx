@@ -816,11 +816,11 @@ export default function JakeOS({
    The earth from orbit at sunrise: black space, stars, the planet's curve and
    a sun burst over the limb. On load the sun climbs over the horizon and
    daylight spreads across the earth; then the rays shimmer and (on big
-   screens) the view drifts slowly. Images rendered by scripts/render-earth.py
-   (public/jakeos/wall), 1600 and 3200 wide; animated with CSS only. */
+   screens) the rays drift. Images rendered by scripts/render-earth.py
+   (public/jakeos/wall), 1920 and 3840 (4K) wide; animated with CSS only. */
 
 const WALL = "/jakeos/wall";
-const wallSet = (name: string) => `${WALL}/${name}-1600.webp 1600w, ${WALL}/${name}-3200.webp 3200w`;
+const wallSet = (name: string) => `${WALL}/${name}-1920.webp 1920w, ${WALL}/${name}-3840.webp 3840w`;
 const WALL_SIZES = "(max-aspect-ratio: 16/10) 160vh, 100vw";
 
 function Wallpaper() {
@@ -831,33 +831,35 @@ function Wallpaper() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           className={os.rays}
-          src={`${WALL}/rays-1600.webp`}
+          src={`${WALL}/rays-1920.webp`}
           srcSet={wallSet("rays")}
           sizes={WALL_SIZES}
           alt=""
-          width={1600}
-          height={1000}
+          width={1920}
+          height={1200}
           decoding="async"
         />
         <span className={os.sunGlow} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           className={os.earth}
-          src={`${WALL}/earth-night-1600.webp`}
+          src={`${WALL}/earth-night-1920.webp`}
+          srcSet={wallSet("earth-night")}
+          sizes={WALL_SIZES}
           alt=""
-          width={1600}
-          height={1000}
+          width={1920}
+          height={1200}
           decoding="async"
         />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           className={`${os.earth} ${os.earthLit}`}
-          src={`${WALL}/earth-lit-1600.webp`}
+          src={`${WALL}/earth-lit-1920.webp`}
           srcSet={wallSet("earth-lit")}
           sizes={WALL_SIZES}
           alt=""
-          width={1600}
-          height={1000}
+          width={1920}
+          height={1200}
           decoding="async"
         />
         <span className={os.sun} />

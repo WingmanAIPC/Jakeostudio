@@ -120,7 +120,8 @@
 
 /* Daylight spreads out from where the sun comes up */
 .earthLit {
-  --lit: 150%;
+  /* Ends well past every corner, so only the full-resolution lit layer shows */
+  --lit: 280%;
   -webkit-mask-image: radial-gradient(
     ellipse 100% 70% at var(--sun-x) var(--sun-y),
     #000 calc(var(--lit) * 0.55),
@@ -253,18 +254,6 @@
   }
 }
 
-/* Big screens: the whole view drifts very slowly, like a camera in orbit */
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  .stage {
-    animation: orbit 48s ease-in-out infinite alternate;
-  }
-}
-
-@keyframes orbit {
-  to {
-    transform: scale(1.035) translateY(-0.6%);
-  }
-}
 
 /* The visitor opened the page further down, or prefers no motion: the sun is already up */
 .root[data-reduced] .stars,
@@ -818,9 +807,10 @@
     0 4px 10px -4px rgb(0 0 0 / 0.6);
 }
 
+/* Glyphs fill most of the tile, the way real app icons do */
 .appIcon svg {
-  width: 1em;
-  height: 1em;
+  width: 1.4em;
+  height: 1.4em;
 }
 
 .appIcon[data-app="jo"] {
@@ -871,7 +861,7 @@
 
 .figmaMark {
   width: auto !important;
-  height: 0.95em !important;
+  height: 1.3em !important;
 }
 
 .appIcon[data-app="xcode"] {
@@ -959,7 +949,7 @@
 
 .letters {
   font-family: var(--font-inter), system-ui, sans-serif;
-  font-size: 0.78em;
+  font-size: 1.12em;
   font-weight: 700;
   letter-spacing: -0.02em;
 }

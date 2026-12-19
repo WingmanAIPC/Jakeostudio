@@ -5,7 +5,7 @@ so the site owns every pixel. No photos or third-party imagery.
 
   python3 scripts/render-earth.py public/jakeos/wall
 
-Writes, for widths 3200 and 1600 (16:10):
+Writes, for widths 3840 (4K) and 1920 (16:10):
   earth-lit-<w>.webp    the lit planet + atmosphere, transparent space around it
   earth-night-<w>.webp  the same planet before the sun is up
   rays-<w>.webp         the sun burst above the horizon, transparent
@@ -18,7 +18,7 @@ from PIL import Image
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 os.makedirs(OUT, exist_ok=True)
 
-W, H = 3200, 2000
+W, H = 3840, 2400
 SUN_X, APEX_Y = 0.60, 0.50          # sun over the limb, as fractions of W and H
 EDGE_DROP = 0.33                     # how far the limb falls by the image edge (fraction of H)
 
@@ -34,25 +34,36 @@ TABLE = rng.random(1 << 20).astype(np.float32)
 MASK = (1 << 20) - 1
 
 
-def _hash(ix, iy, iz):
-    h = (ix * 73856093) ^ (iy * 19349663) ^ (iz * 83492791)
-    return TABLE[h & MASK]
+GRAD = rng.normal(size=(1 << 20, 3)).astype(np.float32)
+GRAD /= np.linalg.norm(GRAD, axis=1, keepdims=True)
+
+
+def _h(ix, iy, iz):
+    return ((ix * 73856093) ^ (iy * 19349663) ^ (iz * 83492791)) & MASK
 
 
 def vnoise(p):
+    """3D gradient (Perlin-style) noise, roughly 0..1: crisper, less blobby than value noise."""
     i = np.floor(p).astype(np.int64)
     f = p - i
-    u = f * f * (3 - 2 * f)
-    x, y, z = i[..., 0], i[..., 1], i[..., 2]
+    u = f * f * f * (f * (f * 6 - 15) + 10)
+    out = None
+    acc = []
+    for dx in (0, 1):
+        for dy in (0, 1):
+            for dz in (0, 1):
+                g = GRAD[_h(i[..., 0] + dx, i[..., 1] + dy, i[..., 2] + dz)]
+                d = (f[..., 0] - dx) * g[..., 0] + (f[..., 1] - dy) * g[..., 1] + (f[..., 2] - dz) * g[..., 2]
+                acc.append(d)
     ux, uy, uz = u[..., 0], u[..., 1], u[..., 2]
-    c000 = _hash(x, y, z); c100 = _hash(x + 1, y, z)
-    c010 = _hash(x, y + 1, z); c110 = _hash(x + 1, y + 1, z)
-    c001 = _hash(x, y, z + 1); c101 = _hash(x + 1, y, z + 1)
-    c011 = _hash(x, y + 1, z + 1); c111 = _hash(x + 1, y + 1, z + 1)
-    a = c000 + (c100 - c000) * ux; b = c010 + (c110 - c010) * ux
-    c = c001 + (c101 - c001) * ux; d = c011 + (c111 - c011) * ux
-    e = a + (b - a) * uy; g = c + (d - c) * uy
-    return e + (g - e) * uz
+    x00 = acc[0] + (acc[4] - acc[0]) * ux
+    x01 = acc[1] + (acc[5] - acc[1]) * ux
+    x10 = acc[2] + (acc[6] - acc[2]) * ux
+    x11 = acc[3] + (acc[7] - acc[3]) * ux
+    y0 = x00 + (x10 - x00) * uy
+    y1 = x01 + (x11 - x01) * uy
+    out = y0 + (y1 - y0) * uz
+    return out * 0.9 + 0.5
 
 
 def fbm(p, octaves, lac=2.03, gain=0.5):
@@ -89,11 +100,12 @@ def render(scale):
     p = n @ (ry @ rx).T
 
     land = fbm(p * 3.4 + 3.0, 7)
-    land_m = sstep(0.60, 0.63, land) * 0.85
+    land_m = sstep(0.64, 0.665, land) * 0.8
     warp = np.stack([fbm(p * 5 + 11, 4), fbm(p * 5 + 23, 4), fbm(p * 5 + 37, 4)], -1)
-    cl = fbm(p * 11 + warp * 2.2, 8)
+    cl = fbm(p * 11 + warp * 2.2, 10)
     streak = fbm(p * np.array([26.0, 7.0, 26.0], np.float32) + warp * 3, 6)
-    clouds = np.clip(sstep(0.46, 0.66, cl) * 0.95 + sstep(0.52, 0.78, streak) * 0.45, 0, 1)
+    detail = fbm(p * 160 + warp * 4, 4)
+    clouds = np.clip(sstep(0.47, 0.6, cl + (detail - 0.5) * 0.08) * 0.97 + sstep(0.53, 0.72, streak) * 0.45, 0, 1)
 
     ocean = np.array([0.02, 0.11, 0.30], np.float32)
     ocean2 = np.array([0.04, 0.20, 0.45], np.float32)
@@ -101,22 +113,30 @@ def render(scale):
     col = ocean + (ocean2 - ocean) * o_mix
     landc = np.array([0.12, 0.17, 0.16], np.float32) + 0.06 * fbm(p * 12, 3)[..., None]
     col = col + (landc - col) * land_m[..., None]
-    cloudc = np.array([0.86, 0.91, 1.0], np.float32)
-    col = col + (cloudc - col) * clouds[..., None]
+    # cloud relief: compare with the cloud field nudged toward the light, so
+    # tops facing the sun are bright and their far sides fall into shadow
+    cl2 = fbm(p * 11 + warp * 2.2 + np.array([0.0, -0.012, 0.0], np.float32), 10)
+    relief = np.clip((cl - cl2) * 9.0, -1, 1)
+    cloudc = np.array([0.84, 0.89, 0.98], np.float32)
+    cshade = (0.82 + 0.28 * relief)[..., None]
+    col = col + (cloudc * cshade - col) * clouds[..., None]
 
     # light from above the horizon, a touch toward the viewer; the sun side glows
     L = np.array([0.05, -0.80, 0.60], np.float32); L /= np.linalg.norm(L)
     diff = np.clip(n @ L, 0, 1)
     sx = (xs[inside] - SX) / W; sy = (ys[inside] - SY) / H
     prox = np.exp(-np.sqrt(sx * sx * 1.4 + sy * sy * 2.2) / 0.22)
-    shade = 0.22 + 0.9 * diff ** 0.8 + 0.9 * prox
+    shade = 0.2 + 0.82 * diff ** 0.8 + 0.42 * prox
     haze = (1 - nz) ** 2.2
     atmo = np.array([0.32, 0.58, 1.0], np.float32)
     c_lit = col * shade[..., None]
-    c_lit = c_lit + (atmo * (0.75 + 0.8 * prox[..., None]) - c_lit) * (haze[..., None] * 0.85)
+    c_lit = c_lit + (atmo * (0.7 + 0.5 * prox[..., None]) - c_lit) * (haze[..., None] * 0.8)
     # rim line where the atmosphere meets space
     rim = np.exp(-(1 - dist[inside]) * R / (7 / 1.0)) * (0.35 + 1.4 * prox)
     c_lit = c_lit + np.array([0.6, 0.8, 1.0], np.float32) * rim[..., None]
+    # sun glint on open water, just under the sun
+    glint = np.exp(-((xs[inside] - SX) / (0.05 * W)) ** 2 - ((ys[inside] - SY) / (0.12 * H)) ** 2) * (1 - clouds) * (1 - land_m)
+    c_lit = c_lit + np.array([0.9, 0.95, 1.0], np.float32) * (glint * 0.6)[..., None]
     # cool, slightly darker toward the lower corners
     vig = np.clip(1.0 - 0.55 * ((ys[inside] / H - APEX_Y) / (1 - APEX_Y)) ** 1.6, 0.35, 1)
     c_lit *= vig[..., None]
@@ -172,10 +192,10 @@ def save(arr, path, q):
     print(path, os.path.getsize(path) // 1024, "KB")
 
 
-for wpx in (3200, 1600):
+for wpx in (3840, 1920):
     lit, night, rays = render(wpx / W)
-    save(lit, f"{OUT}/earth-lit-{wpx}.webp", 82)
-    save(night, f"{OUT}/earth-night-{wpx}.webp", 70)
-    save(rays, f"{OUT}/rays-{wpx}.webp", 78)
+    save(lit, f"{OUT}/earth-lit-{wpx}.webp", 90)
+    save(night, f"{OUT}/earth-night-{wpx}.webp", 78)
+    save(rays, f"{OUT}/rays-{wpx}.webp", 84)
 
 print("sun", SUN_X, APEX_Y - 6 / H, "R/W", R / W)

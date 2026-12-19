@@ -1,7 +1,19 @@
 import React from "react";
-import { SiSwift } from "react-icons/si";
+import { SiSwift, SiXcode } from "react-icons/si";
 import {
+  TbAlertTriangle,
+  TbBook,
+  TbBookmark,
   TbBrandApple,
+  TbBrandAppstore,
+  TbFilter,
+  TbFolder,
+  TbHandStop,
+  TbPackage,
+  TbPhoto,
+  TbSearch,
+  TbSquareKey,
+  TbTable,
   TbChevronDown,
   TbChevronRight,
   TbFolderFilled,
@@ -33,7 +45,7 @@ const SHOT_AR = 1206 / 2622;
 const SWIFT = [
   "import SwiftUI",
   "",
-  "struct EQProfileView: View {",
+  "struct EQProfileSummary: View {",
   "    @Environment(EQProfile.self) private var profile",
   "",
   "    var body: some View {",
@@ -54,17 +66,76 @@ const SWIFT = [
 ];
 const SWIFT_LEN = codeLength(SWIFT);
 
-const TREE: { name: string; depth: number; folder?: boolean; on?: boolean }[] = [
-  { name: "Wingman", depth: 0, folder: true },
-  { name: "Coach", depth: 1, folder: true },
-  { name: "DesignSystem", depth: 1, folder: true },
-  { name: "Models", depth: 1, folder: true },
-  { name: "Views", depth: 1, folder: true },
-  { name: "EQProfileView.swift", depth: 2, on: true },
-  { name: "HomeView.swift", depth: 2 },
-  { name: "CoachChatView.swift", depth: 2 },
-  { name: "WingmanApp.swift", depth: 1 },
+/* Jake's real WingmanPro project navigator (folders, files and source-control marks) */
+type Kind = "project" | "folder" | "group" | "swift" | "assets" | "plist" | "privacy" | "readme" | "ent" | "icon";
+const TREE: { name: string; depth: number; kind: Kind; open?: boolean; git?: string; on?: boolean }[] = [
+  { name: "WingmanPro", depth: 0, kind: "project", open: true, git: "M" },
+  { name: "WingmanPro", depth: 1, kind: "folder", open: true },
+  { name: ".cursor", depth: 2, kind: "folder" },
+  { name: "DesignLab", depth: 2, kind: "folder", git: "M" },
+  { name: "DesignSystem", depth: 2, kind: "folder" },
+  { name: "EQ", depth: 2, kind: "folder", open: true },
+  { name: "EQArchetype", depth: 3, kind: "swift" },
+  { name: "EQCharacterDesign", depth: 3, kind: "swift" },
+  { name: "EQEvidence", depth: 3, kind: "swift" },
+  { name: "EQProfileSummary", depth: 3, kind: "swift", on: true },
+  { name: "EQTraitCatalog", depth: 3, kind: "swift" },
+  { name: "Models", depth: 2, kind: "folder", git: "–" },
+  { name: "Services", depth: 2, kind: "folder", git: "–" },
+  { name: "Supabase", depth: 2, kind: "folder" },
+  { name: "ViewModels", depth: 2, kind: "folder", git: "M" },
+  { name: "Views", depth: 2, kind: "folder", git: "–" },
+  { name: "AppDelegate", depth: 2, kind: "swift" },
+  { name: "Assets", depth: 2, kind: "assets" },
+  { name: "ContentView", depth: 2, kind: "swift", git: "M" },
+  { name: "DebugLogger", depth: 2, kind: "swift" },
+  { name: "Info", depth: 2, kind: "plist" },
+  { name: "PrivacyInfo", depth: 2, kind: "privacy", git: "?" },
+  { name: "README", depth: 2, kind: "readme" },
+  { name: "WingmanPro", depth: 2, kind: "ent" },
+  { name: "WingmanPro", depth: 2, kind: "icon", git: "M" },
+  { name: "WingmanProApp", depth: 2, kind: "swift", git: "M" },
+  { name: "WingmanProTests", depth: 1, kind: "folder", git: "–" },
+  { name: "Frameworks", depth: 1, kind: "group" },
+  { name: "Products", depth: 1, kind: "group" },
+  { name: "Recovered References", depth: 1, kind: "group", git: "–" },
 ];
+
+const PACKAGES: [string, string][] = [
+  ["cmark-gfm", "0.7.1"],
+  ["NetworkImage", "6.0.1"],
+  ["Supabase", "2.38.1"],
+  ["swift-asn1", "1.5.1"],
+  ["swift-clocks", "1.0.6"],
+  ["swift-concurrency-extras", "1.3.2"],
+  ["swift-crypto", "4.2.0"],
+  ["swift-http-types", "1.5.1"],
+];
+
+function NavIcon({ kind }: { kind: Kind }) {
+  switch (kind) {
+    case "project":
+      return <SiXcode className={s.xcProj} />;
+    case "folder":
+      return <TbFolderFilled className={s.xcFolder} />;
+    case "group":
+      return <TbFolderFilled className={s.xcGroup} />;
+    case "swift":
+      return <SiSwift className={s.xcSwift} />;
+    case "assets":
+      return <TbPhoto className={s.xcFolder} />;
+    case "plist":
+      return <TbTable className={s.xcDimIcon} />;
+    case "privacy":
+      return <TbHandStop className={s.xcFolder} />;
+    case "readme":
+      return <TbBook className={s.xcDimIcon} />;
+    case "ent":
+      return <TbSquareKey className={s.xcEnt} />;
+    case "icon":
+      return <TbBrandAppstore className={s.xcFolder} />;
+  }
+}
 
 const SCREENS = ["splash", "home", "eq-profile", "chat", "chat-reply"];
 const SCREEN_MS = 1600;
@@ -78,7 +149,7 @@ function Xcode({ t, playing, live }: SceneProps) {
   const focus = t < T.xcode ? 0 : t < T.sim ? 1 : 2;
   const shown = Math.floor(prog(t, T.type, T.build - 400) * SWIFT_LEN);
   const building = t >= T.build && t < T.built;
-  const status = t < T.build ? "Wingman: Ready" : building ? "Building Wingman…" : "Build Succeeded";
+  const status = t < T.build ? "WingmanPro: Ready" : building ? "Building WingmanPro…" : "Build Succeeded";
   const screen = t < T.sim ? -1 : Math.min(SCREENS.length - 1, Math.floor((t - T.sim) / SCREEN_MS));
 
   return (
@@ -119,7 +190,7 @@ function Xcode({ t, playing, live }: SceneProps) {
             <TbPlayerPlayFilled data-os="xc-run" />
             <TbPlayerStopFilled className={s.xcDim} />
             <span className={s.xcScheme}>
-              <SiSwift /> Wingman <TbChevronRight /> iPhone 17 Pro
+              <SiSwift /> WingmanPro <TbChevronRight /> iPhone 18 Pro
             </span>
             <span className={s.xcStatus} data-ok={t >= T.built ? "" : undefined}>
               {building ? <span className={s.xcBuild} style={{ transform: `scaleX(${prog(t, T.build, T.built)})` }} /> : null}
@@ -130,29 +201,57 @@ function Xcode({ t, playing, live }: SceneProps) {
         }
       >
         <aside className={s.xcNav}>
-          {TREE.map((n) => (
-            <span key={n.name} style={{ paddingLeft: 8 + n.depth * 12 }} data-on={n.on ? "" : undefined}>
-              {n.folder ? (
-                <>
-                  {n.name === "Views" || n.depth === 0 ? <TbChevronDown /> : <TbChevronRight />}
-                  <TbFolderFilled className={s.xcFolder} />
-                </>
-              ) : (
-                <SiSwift className={s.xcSwift} />
-              )}
-              {n.name}
-            </span>
-          ))}
+          <div className={s.xcNavTabs}>
+            <TbFolder data-on="" />
+            <TbBookmark />
+            <TbSearch />
+            <TbAlertTriangle />
+          </div>
+          <div className={s.xcTree}>
+            {TREE.map((n, k) => (
+              <span
+                key={`${n.name}-${k}`}
+                style={{ paddingLeft: `${0.35 + n.depth * 0.85}em` }}
+                data-on={n.on ? "" : undefined}
+              >
+                {n.kind === "project" || n.kind === "folder" || n.kind === "group" ? (
+                  n.open ? (
+                    <TbChevronDown className={s.xcCaret} />
+                  ) : (
+                    <TbChevronRight className={s.xcCaret} />
+                  )
+                ) : (
+                  <i className={s.xcCaret} />
+                )}
+                <NavIcon kind={n.kind} />
+                <em>{n.name}</em>
+                {n.git ? <b>{n.git}</b> : null}
+              </span>
+            ))}
+            <p className={s.xcPkgHead}>Package Dependencies</p>
+            {PACKAGES.map(([name, v]) => (
+              <span key={name} className={s.xcPkg}>
+                <TbChevronRight className={s.xcCaret} />
+                <TbPackage className={s.xcPkgIcon} />
+                <em>
+                  {name} <small>{v}</small>
+                </em>
+              </span>
+            ))}
+          </div>
+          <span className={s.xcFilter}>
+            <TbFilter /> Filter
+          </span>
         </aside>
         <div className={s.xcEditor}>
           <div className={s.xcTabs}>
             <span data-on="">
-              <SiSwift className={s.xcSwift} /> EQProfileView.swift
+              <SiSwift className={s.xcSwift} /> EQProfileSummary.swift
             </span>
-            <span>WingmanApp.swift</span>
+            <span>WingmanProApp.swift</span>
           </div>
           <p className={s.xcCrumbs}>
-            Wingman <TbChevronRight /> Views <TbChevronRight /> EQProfileView.swift
+            WingmanPro <TbChevronRight /> EQ <TbChevronRight /> EQProfileSummary.swift
           </p>
           <Code lines={SWIFT} lang="swift" shown={t >= T.build ? Infinity : shown} />
           {t >= T.built ? (

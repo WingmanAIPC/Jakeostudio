@@ -218,7 +218,7 @@ export type Note = { id: string; app: AppKey; appName: string; title: string; bo
 
 export const NOTES: Note[] = [
   { id: "figma", app: "figma", appName: "Figma", title: "Wingman 2.5", body: "New comments on the EQ profile screens.", space: 1 },
-  { id: "xcode", app: "xcode", appName: "Xcode", title: "Build Succeeded", body: "Wingman 2.5 on iPhone 17 Pro", space: 2 },
+  { id: "xcode", app: "xcode", appName: "Xcode", title: "Build Succeeded", body: "WingmanPro on iPhone 18 Pro", space: 2 },
   { id: "claude", app: "claude", appName: "Claude", title: "Claude Code", body: "Four site previews are live on Vercel.", space: 3 },
   { id: "opbot", app: "grokbot", appName: "Grok Bot", title: "OPBOT", body: "The Operator Labs launch film is ready to post.", space: 4 },
   { id: "vercel", app: "vercel", appName: "Vercel", title: "Deployment ready", body: "birolabels.com is live.", space: 5 },

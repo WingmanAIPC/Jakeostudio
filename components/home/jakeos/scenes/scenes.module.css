@@ -3762,16 +3762,18 @@
 .acScroll {
   position: absolute;
   inset: 0;
-  overflow-y: auto;
+  overflow: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
   scrollbar-width: thin;
 }
 
 .acPage {
+  --z: 1;
   position: relative;
-  width: min(86cqw, 760px);
+  width: calc(min(86cqw, 760px) * var(--z));
+  transition: width 260ms ease;
   margin: 3cqw auto 5cqw;
   aspect-ratio: 1700 / 2200;
   background: #fff;
@@ -3809,6 +3811,36 @@
 
 .acZoom {
   right: 1em;
+  padding: 0.2em 0.3em;
+}
+
+.acZoom b {
+  min-width: 5.2em;
+  font-weight: 600;
+  text-align: center;
+}
+
+.acZoom button {
+  display: grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #222;
+  background: transparent;
+  cursor: pointer;
+}
+
+.acZoom button:hover:not(:disabled) {
+  background: #ececec;
+}
+
+.acZoom button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .acCount {
@@ -3827,4 +3859,129 @@
   .acRail {
     display: none;
   }
+}
+
+
+/* ───────── Xcode navigator, after Jake's WingmanPro project ───────── */
+.xcNav {
+  padding: 0.4em 0.35em 0;
+}
+
+.xcNavTabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  flex: none;
+  padding: 0.25em 0.2em 0.55em;
+  color: rgb(255 255 255 / 0.55);
+}
+
+.xcNavTabs svg[data-on] {
+  padding: 0.2em;
+  box-sizing: content-box;
+  border-radius: 50%;
+  color: #fff;
+  background: #0a7cff;
+}
+
+.xcTree {
+  display: flex;
+  flex-direction: column;
+  gap: 0.02em;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.xcTree > span {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  padding-top: 0.16em;
+  padding-bottom: 0.16em;
+  padding-right: 0.45em;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.xcTree > span em {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-style: normal;
+  text-overflow: ellipsis;
+}
+
+.xcTree > span b {
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.5);
+}
+
+.xcTree > span[data-on] {
+  color: #fff;
+  background: #2459c7;
+}
+
+.xcTree > span[data-on] b,
+.xcTree > span[data-on] .xcSwift {
+  color: #fff;
+}
+
+.xcCaret {
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  opacity: 0.6;
+}
+
+i.xcCaret {
+  display: inline-block;
+}
+
+.xcProj {
+  color: #4aa3ff;
+}
+
+.xcGroup {
+  color: #a7a7ad;
+}
+
+.xcDimIcon {
+  color: rgb(255 255 255 / 0.7);
+}
+
+.xcEnt {
+  color: #f5c518;
+}
+
+.xcPkgHead {
+  margin: 0.9em 0 0.3em 0.35em;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.45);
+}
+
+.xcPkg small {
+  font-size: 1em;
+  color: rgb(255 255 255 / 0.45);
+}
+
+.xcPkgIcon {
+  color: #d1a46a;
+}
+
+.xcFilter {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  flex: none;
+  margin: 0.4em 0.1em;
+  padding: 0.3em 0.6em;
+  border-radius: 99px;
+  color: rgb(255 255 255 / 0.45);
+  background: rgb(255 255 255 / 0.06);
+}
+
+.xcNav {
+  width: 28%;
+  max-width: 17em;
 }

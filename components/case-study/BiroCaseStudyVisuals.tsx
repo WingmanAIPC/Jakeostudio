@@ -1,4 +1,5 @@
 import React from "react";
+import { SiHubspot } from "react-icons/si";
 
 // Brand SVG paths from Simple Icons (MIT): https://github.com/simple-icons/simple-icons
 
@@ -122,6 +123,9 @@ export function BiroIntegrationStrip() {
         </IconShell>
         <IconShell label="QuickBooks">
           <QuickBooksIcon className="h-5 w-5 text-emerald-500/80" />
+        </IconShell>
+        <IconShell label="HubSpot">
+          <SiHubspot className="h-5 w-5 text-[#ff7a59]" aria-hidden />
         </IconShell>
       </div>
     </div>
