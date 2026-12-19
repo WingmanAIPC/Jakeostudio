@@ -88,6 +88,7 @@ const CLIENTS: ClientDef[] = [
     label: "JSI Cabinetry",
     url: "jsi-cabinetry.vercel.app",
     site: SITES.jsi,
+    siteSlot: "jsi-site",
     dashSlot: "jsi-dashboard",
     dashUrl: "jsi-cabinetry.vercel.app/dashboard",
   },
