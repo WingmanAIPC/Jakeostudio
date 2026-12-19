@@ -38,8 +38,10 @@ const FIRST_START = 10_000;
 const DESK_HOLD = 7600;
 /** A desktop the visitor picked plays this many times before the tour moves on */
 const PICKED_PLAYS = 2;
-/** The slide between desktops (jakeos.module.css .space transition) */
-const SLIDE_MS = 900;
+/** The slide and zoom between desktops (jakeos.module.css .space transition) */
+const SLIDE_MS = 1300;
+/** How long the tour lingers in Mission Control before it picks the next desktop */
+const MC_HOLD = 4600;
 
 /** Which notification arrives (ms into each desktop) while the tour is there. */
 const NOTE_PLAN: Record<number, [number, string][]> = {
@@ -79,8 +81,6 @@ export default function JakeOS({
   const [heroIn, setHeroIn] = useState(true);
   const [visible, setVisible] = useState(true);
   const [reduced, setReduced] = useState(false);
-  /** Phones get a light Mission Control: app icons, not eight live desktops */
-  const [phone, setPhone] = useState(false);
   const [cursorOn, setCursorOn] = useState(false);
   const [ripple, setRipple] = useState(0);
   const [mc, setMc] = useState<McTile[]>([]);
@@ -233,7 +233,8 @@ export default function JakeOS({
   const click = useCallback(
     async (id: number) => {
       setRipple((r) => r + 1);
-      await sleep(200, id);
+      // Counts in Mission Control too (a click there is what leaves it).
+      await sleep(200, id, true);
     },
     [sleep],
   );
@@ -300,7 +301,7 @@ export default function JakeOS({
             await moveTo("mc", id);
             await click(id);
             setOverview(true);
-            await sleep(2300, id, true);
+            await sleep(MC_HOLD, id, true);
             await moveTo("tile-1", id);
             await click(id);
             i = 1;
@@ -313,7 +314,7 @@ export default function JakeOS({
           await moveTo("mc", id);
           await click(id);
           setOverview(true);
-          await sleep(2000, id, true);
+          await sleep(MC_HOLD, id, true);
           await moveTo("tile-0", id);
           await click(id);
           go(0);
@@ -486,10 +487,6 @@ export default function JakeOS({
     if (!root) return;
     const r = root.getBoundingClientRect();
     placeCursor(r.width * 0.72, r.height * 0.7);
-    const mq = window.matchMedia("(max-width: 639px)");
-    setPhone(mq.matches);
-    const onMq = () => setPhone(mq.matches);
-    mq.addEventListener("change", onMq);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setReduced(true);
       setMode("manual");
@@ -500,7 +497,6 @@ export default function JakeOS({
     document.addEventListener("visibilitychange", onVis);
     return () => {
       io.disconnect();
-      mq.removeEventListener("change", onMq);
       document.removeEventListener("visibilitychange", onVis);
       cancelRun();
     };
@@ -677,7 +673,7 @@ export default function JakeOS({
                 <div className={os.spaceInner}>
                   {i === 0 ? (
                     <Desktop key={dawn} portrait={portrait} />
-                  ) : overview && phone && !moving ? (
+                  ) : overview && !moving ? (
                     <span className={os.mcIcon} aria-hidden>
                       <AppIcon app={s.icon} />
                     </span>
@@ -685,7 +681,7 @@ export default function JakeOS({
                     <kit.SceneHost
                       id={s.id}
                       active={i === active}
-                      shown={moving || (overview && !phone)}
+                      shown={moving}
                       playKey={playKey}
                       running={running}
                       tour={tourOn}

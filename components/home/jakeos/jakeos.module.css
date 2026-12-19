@@ -576,15 +576,15 @@
   transform: translate3d(calc(var(--o) * (100% + 60px)), 0, 0);
   transform-origin: 50% 50%;
   transition:
-    transform 860ms var(--os-ease),
+    transform 1300ms var(--os-ease),
     visibility 0s;
 }
 
 .space[data-hidden] {
   visibility: hidden;
   transition:
-    transform 860ms var(--os-ease),
-    visibility 0s 860ms;
+    transform 1300ms var(--os-ease),
+    visibility 0s 1300ms;
 }
 
 .root[data-overview] .space {
@@ -596,23 +596,20 @@
   height: 100%;
   overflow: clip;
   transition:
-    border-radius 860ms var(--os-ease),
+    border-radius 1300ms var(--os-ease),
     box-shadow 600ms ease,
     background-color 600ms ease;
 }
 
+/* A ring only: a big soft shadow on eight full-screen layers was costly */
 .root[data-overview] .spaceInner {
   border-radius: calc(16px / var(--ms));
-  background: rgb(16 16 18 / 0.6);
-  box-shadow:
-    0 0 0 calc(1px / var(--ms)) rgb(255 255 255 / 0.18),
-    0 calc(30px / var(--ms)) calc(70px / var(--ms)) rgb(0 0 0 / 0.5);
+  background: rgb(16 16 18 / 0.72);
+  box-shadow: 0 0 0 calc(1px / var(--ms)) rgb(255 255 255 / 0.18);
 }
 
 .root[data-overview] .space[data-active] .spaceInner {
-  box-shadow:
-    0 0 0 calc(2px / var(--ms)) rgb(255 255 255 / 0.75),
-    0 calc(30px / var(--ms)) calc(70px / var(--ms)) rgb(0 0 0 / 0.5);
+  box-shadow: 0 0 0 calc(2px / var(--ms)) rgb(255 255 255 / 0.75);
 }
 
 .spaceLabel {
@@ -1393,13 +1390,10 @@
   list-style: none;
 }
 
+/* The entrance runs on the card itself: an animated parent would stop the
+   card's glass from blurring what is behind it (it looked see-through). */
 .highs li {
   display: flex;
-  animation: tile-in 900ms var(--os-ease) calc(0.9s + var(--i, 0) * 90ms) both;
-}
-
-.highs .tile {
-  animation: none;
 }
 
 .high {
@@ -1415,35 +1409,16 @@
   width: 100%;
   min-height: 132px;
   padding: 16px 18px 18px;
-  --glass-mid: rgb(18 22 34 / 0.22);
   transition:
     transform 320ms var(--os-ease),
     box-shadow 320ms ease;
-}
-
-/* The accent glows up from the bottom corner */
-.high::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(90% 70% at 100% 100%, rgb(var(--accent) / 0.34), transparent 70%),
-    radial-gradient(60% 50% at 0% 0%, rgb(255 255 255 / 0.06), transparent 70%);
-  opacity: 0.85;
-  transition: opacity 320ms ease;
 }
 
 .high:hover {
   transform: translateY(-3px);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.28),
-    0 36px 80px -30px rgb(var(--accent) / 0.45),
-    0 30px 70px -32px rgb(0 0 0 / 0.8);
-}
-
-.high:hover::after {
-  opacity: 1;
+    0 36px 80px -30px rgb(0 0 0 / 0.9);
 }
 
 .high[data-tone="wingman"] {
@@ -1520,16 +1495,12 @@
   transform: translate(2px, -2px);
 }
 
-/* Wingman: the app icon and a glimpse of the app itself */
-.highAppIcon {
+/* Wingman: just the logo, in its green and black, and a glimpse of the app */
+.highLogo {
   position: relative;
   z-index: 1;
-  width: 54px;
-  height: 54px;
-  border-radius: 14px;
-  box-shadow:
-    0 10px 30px -8px rgb(var(--accent) / 0.7),
-    0 0 0 1px rgb(255 255 255 / 0.15);
+  width: 60px;
+  height: auto;
 }
 
 .highPhone {
@@ -1539,13 +1510,10 @@
 /* Adobe and the degree: one big figure */
 .highBig {
   font-size: 58px;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 0.85;
-  letter-spacing: -0.06em;
-  background: linear-gradient(180deg, #fff 10%, rgb(var(--accent)) 140%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  letter-spacing: -0.055em;
+  color: #fff;
 }
 
 .highBig sup {
@@ -1556,19 +1524,12 @@
   vertical-align: 1.3em;
 }
 
-.highOutline {
-  background: none;
-  color: transparent;
-  -webkit-text-stroke: 1.4px rgb(255 255 255 / 0.9);
-}
-
 .highOf {
-  margin-top: 6px;
-  font-size: 11px;
+  margin-top: 8px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgb(255 255 255 / 0.6);
+  letter-spacing: 0.02em;
+  color: rgb(255 255 255 / 0.72);
 }
 
 /* Widgets */
@@ -1692,7 +1653,11 @@
   }
 
   .highBig {
-    font-size: 76px;
+    font-size: 84px;
+  }
+
+  .highLogo {
+    width: 84px;
   }
 
   /* Wingman: the home screen peeks in from the corner, tilted */
@@ -1795,7 +1760,8 @@
   }
 }
 
-/* Phones: Mission Control shows each desktop as its app icon */
+/* Mission Control shows each desktop as its app icon (rendering eight live
+   desktops at once is what made it stall), the one you came from stays live */
 .mcIcon {
   position: absolute;
   inset: 0;

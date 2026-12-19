@@ -74,7 +74,7 @@ export default function Desktop({ portrait }: { portrait: string | null }) {
               </span>
               <span className={os.highArt} aria-hidden>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className={os.highAppIcon} src="/optimized/wingman-icon.webp" alt="" width={64} height={64} />
+                <img className={os.highLogo} src="/optimized/wingman-logo-green.webp" alt="" width={256} height={252} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   className={os.highPhone}
@@ -94,16 +94,15 @@ export default function Desktop({ portrait }: { portrait: string | null }) {
           <li style={{ "--i": 3 } as React.CSSProperties}>
             <Link href="/about#story-title" prefetch={false} className={`${os.tile} ${os.high}`} data-tone="adobe">
               <span className={os.highKicker}>
-                <TbTrophy aria-hidden /> Adobe Certified Associate
+                <TbTrophy aria-hidden /> Adobe Certified Associate, 2021
               </span>
               <span className={os.highArt} aria-hidden>
                 <span className={os.highBig}>
                   1<sup>st</sup>
                 </span>
-                <span className={os.highOf}>of 44,000</span>
+                <span className={os.highOf}>out of 44,000</span>
               </span>
               <strong className={os.highTitle}>US National Champion</strong>
-              <span className={os.highSub}>2021, and 6th at the worldwide final.</span>
               <ArrowUpRight className={os.highGo} />
             </Link>
           </li>
@@ -113,7 +112,7 @@ export default function Desktop({ portrait }: { portrait: string | null }) {
                 <TbSchool aria-hidden /> University of Dayton
               </span>
               <span className={os.highArt} aria-hidden>
-                <span className={`${os.highBig} ${os.highOutline}`}>BFA</span>
+                <span className={os.highBig}>BFA</span>
                 <span className={os.highOf}>Class of 2025</span>
               </span>
               <strong className={os.highTitle}>Graphic Design</strong>
