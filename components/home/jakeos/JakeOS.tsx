@@ -91,6 +91,14 @@ export default function JakeOS({
   const [big, setBig] = useState(false);
   const [warm, setWarm] = useState(0);
   const [prep, setPrep] = useState(false);
+  /**
+   * Mission Control's zoom is running (opening, open, or zooming back): the
+   * desktops pause their CSS animations and the glass cards drop their blur,
+   * so the GPU only moves finished layers. `settling` is the zoom back alone:
+   * the desktop you picked starts playing once it has landed.
+   */
+  const [zoom, setZoom] = useState(false);
+  const [settling, setSettling] = useState(false);
   const warmRef = useRef(0);
   const bigRef = useRef(false);
   const [cursorOn, setCursorOn] = useState(false);
@@ -125,6 +133,7 @@ export default function JakeOS({
   /* ───────── Desktops ───────── */
 
   const prevTimer = useRef(0);
+  const pickedFromMc = useRef(false);
   const go = useCallback((i: number) => {
     const a = activeRef.current;
     if (a !== i) setPrev(a);
@@ -135,6 +144,8 @@ export default function JakeOS({
       setPrep(false);
     }, SLIDE_MS + 60);
     activeRef.current = i;
+    // Picked from Mission Control: the scene starts over once the zoom lands.
+    pickedFromMc.current = overviewRef.current;
     setActive(i);
     setPlayKey((k) => k + 1);
     setOverview(false);
@@ -142,10 +153,9 @@ export default function JakeOS({
     setApp(SPACES[i].app);
   }, []);
 
-  /** Get Mission Control ready: mount the thumbnails a few at a time, and paint them. */
-  const prewarm = useCallback(() => {
+  /** Mount Mission Control's thumbnails (still hidden), one per idle moment. */
+  const warmUp = useCallback(() => {
     if (!bigRef.current) return;
-    setPrep(true);
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
     const step = () => {
       if (warmRef.current >= SPACES.length - 1) return;
@@ -156,6 +166,13 @@ export default function JakeOS({
     };
     step();
   }, []);
+
+  /** Get Mission Control ready: mount the thumbnails, and paint them. */
+  const prewarm = useCallback(() => {
+    if (!bigRef.current) return;
+    setPrep(true);
+    warmUp();
+  }, [warmUp]);
 
   /* ───────── Cursor ───────── */
 
@@ -432,12 +449,20 @@ export default function JakeOS({
   }, [pause, resume, run]);
 
   const onOverview = useCallback(() => {
-    prewarm();
     takeOver();
-    setOverview((v) => {
-      overviewRef.current = !v;
-      return !v;
-    });
+    const toggle = () =>
+      setOverview((v) => {
+        overviewRef.current = !v;
+        return !v;
+      });
+    // Opening: unhide and paint the desktops first, then start the zoom two
+    // frames later, so the first frames of the zoom don't wait on painting.
+    if (!overviewRef.current && bigRef.current) {
+      prewarm();
+      requestAnimationFrame(() => requestAnimationFrame(toggle));
+    } else {
+      toggle();
+    }
   }, [prewarm, takeOver]);
 
   /* Scenes report cues (cursor moves) and their end while the tour runs. */
@@ -476,13 +501,37 @@ export default function JakeOS({
 
   /* ───────── Setup ───────── */
 
+  const wasOverview = useRef(false);
   useEffect(() => {
     overviewRef.current = overview;
-    if (overview) return;
-    // Mission Control closed: once the zoom back is over, hide the other desktops again.
-    const t = window.setTimeout(() => setPrep(false), SLIDE_MS + 60);
+    if (overview) {
+      wasOverview.current = true;
+      setSettling(false);
+      setZoom(true);
+      return;
+    }
+    if (!wasOverview.current) return;
+    wasOverview.current = false;
+    // Mission Control closed: once the zoom back is over, hide the other
+    // desktops again. A desktop picked there starts playing once it lands;
+    // closing without a pick just resumes the one that was in front.
+    setSettling(pickedFromMc.current);
+    pickedFromMc.current = false;
+    const t = window.setTimeout(() => {
+      setPrep(false);
+      setZoom(false);
+      setSettling(false);
+    }, SLIDE_MS + 60);
     return () => window.clearTimeout(t);
   }, [overview]);
+
+  // Big screens: mount the thumbnails in the background once the sunrise is
+  // over, so opening Mission Control never has to build a desktop mid-zoom.
+  useEffect(() => {
+    if (!big) return;
+    const t = window.setTimeout(warmUp, 6500);
+    return () => window.clearTimeout(t);
+  }, [big, warmUp]);
 
   useEffect(() => {
     onScreen.current = heroIn && visible;
@@ -607,7 +656,7 @@ export default function JakeOS({
 
   const tourOn = mode === "auto" || mode === "paused";
   // Mission Control freezes the desktops (the tour's own visit there is brief).
-  const running = heroIn && visible && mode !== "paused" && !overview;
+  const running = heroIn && visible && mode !== "paused" && !overview && !settling;
 
   return (
     <section
@@ -616,6 +665,7 @@ export default function JakeOS({
       aria-labelledby="hero-title"
       data-overview={overview ? "" : undefined}
       data-prep={prep || overview ? "" : undefined}
+      data-zoom={zoom || overview ? "" : undefined}
       data-reduced={reduced ? "" : undefined}
     >
       <Wallpaper key={dawn} />
@@ -739,6 +789,7 @@ export default function JakeOS({
                       onCue={onCue}
                       onEnd={() => onSceneEnd(i)}
                       onApp={setApp}
+                      hold={settling}
                     />
                   ) : null}
                 </div>

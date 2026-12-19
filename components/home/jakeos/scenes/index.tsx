@@ -58,9 +58,11 @@ type Props = {
   onCue: (cue: Cue) => void;
   onEnd: () => void;
   onApp: (name: string) => void;
+  /** Mission Control is zooming back in: show the poster, start the video once it lands */
+  hold?: boolean;
 };
 
-function Host({ id, active, shown, playKey, running, tour, reduced, reels, slots, onCue, onEnd, onApp }: Props) {
+function Host({ id, active, shown, playKey, running, tour, reduced, reels, slots, onCue, onEnd, onApp, hold }: Props) {
   const entry = SCENES[id]!;
   const def = useMemo(() => (typeof entry === "function" ? entry(slots) : entry), [entry, slots]);
   // Before its first visit a desktop shows its finished state (Mission Control thumbnails).
@@ -144,7 +146,7 @@ function Host({ id, active, shown, playKey, running, tour, reduced, reels, slots
       <Comp
         t={Math.min(t, def.duration)}
         playing={active && running && !reduced}
-        live={active}
+        live={active && !hold}
         reels={reels}
         slots={slots}
       />
@@ -162,6 +164,7 @@ export const SceneHost = memo(
     a.slots === b.slots &&
     (a.active ? a.playKey : 0) === (b.active ? b.playKey : 0) &&
     a.running === b.running &&
+    (a.active && !!a.hold) === (b.active && !!b.hold) &&
     a.tour === b.tour &&
     a.reduced === b.reduced &&
     a.reels === b.reels,

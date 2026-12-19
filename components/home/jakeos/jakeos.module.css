@@ -586,25 +586,72 @@
   transform: translate3d(var(--mx), var(--my), 0) scale(var(--ms));
 }
 
+/*
+ * Nothing on the eight desktop layers repaints while they zoom: only their
+ * transform moves. The rounded corner is set at once (a changing radius
+ * re-rasters the whole layer every frame) and is kept until the zoom back has
+ * landed; the dark fill and the ring are layers of their own that only fade.
+ */
 .spaceInner {
   position: relative;
   height: 100%;
   overflow: clip;
-  transition:
-    border-radius 1300ms var(--os-ease),
-    box-shadow 600ms ease,
-    background-color 600ms ease;
+  isolation: isolate;
+  transition: border-radius 0s 1300ms;
 }
 
-/* A ring only: a big soft shadow on eight full-screen layers was costly */
 .root[data-overview] .spaceInner {
   border-radius: calc(16px / var(--ms));
-  background: rgb(16 16 18 / 0.72);
-  box-shadow: 0 0 0 calc(1px / var(--ms)) rgb(255 255 255 / 0.18);
+  transition: none;
 }
 
-.root[data-overview] .space[data-active] .spaceInner {
-  box-shadow: 0 0 0 calc(2px / var(--ms)) rgb(255 255 255 / 0.75);
+.spaceInner::before,
+.spaceInner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+.spaceInner::before {
+  z-index: -1;
+  background: rgb(16 16 18 / 0.72);
+}
+
+.spaceInner::after {
+  z-index: 1000;
+  box-shadow: inset 0 0 0 calc(1px / var(--ms)) rgb(255 255 255 / 0.18);
+}
+
+.root[data-overview] .spaceInner::before,
+.root[data-overview] .spaceInner::after {
+  opacity: 1;
+}
+
+.root[data-overview] .space[data-active] .spaceInner::after {
+  box-shadow: inset 0 0 0 calc(2px / var(--ms)) rgb(255 255 255 / 0.75);
+}
+
+/* While the zoom runs, everything inside the desktops and the sky holds still,
+   and the glass cards skip their blur (re-blurring a moving backdrop every
+   frame is the costliest effect on the page). */
+.root[data-zoom] .spaceInner *,
+.root[data-zoom] .spaceInner *::before,
+.root[data-zoom] .spaceInner *::after,
+.root[data-zoom] .rays,
+.root[data-zoom] .sun {
+  animation-play-state: paused !important;
+}
+
+.root[data-zoom] .tile {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  --glass-top: rgb(28 32 44 / 0.5);
+  --glass-mid: rgb(16 20 30 / 0.62);
+  --glass-bottom: rgb(8 10 18 / 0.84);
 }
 
 .spaceLabel {
