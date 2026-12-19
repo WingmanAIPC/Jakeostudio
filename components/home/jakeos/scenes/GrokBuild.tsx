@@ -52,7 +52,7 @@ import s from "./scenes.module.css";
 
 const T = { edit: 2600, accept: 6400, chrome: 7400 };
 const STORE = 9000;
-const DASH = 10000;
+const DASH = 15000;
 
 const BEFORE = [
   'import { stripe } from "@/lib/stripe";',
