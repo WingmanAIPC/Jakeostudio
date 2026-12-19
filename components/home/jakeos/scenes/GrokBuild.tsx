@@ -52,7 +52,7 @@ import s from "./scenes.module.css";
 
 const T = { edit: 2600, accept: 6400, chrome: 7400 };
 const STORE = 1500;
-const DASH = 15000;
+const DASH = 18500; // store + admin on screen for 20 s together
 
 const BEFORE = [
   'import { stripe } from "@/lib/stripe";',

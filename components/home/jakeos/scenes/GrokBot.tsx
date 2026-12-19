@@ -16,7 +16,7 @@ import s from "./scenes.module.css";
 
 const T = { site: 6400, dash: 7900 };
 /** Site and hub play together this long */
-const DASH = 15000;
+const DASH = 25000; // the hub walkthrough runs 25 s
 /** Without a hub recording, the site plays alone this long */
 const SOLO = 10400;
 
