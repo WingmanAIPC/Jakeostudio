@@ -51,7 +51,7 @@ import s from "./scenes.module.css";
  */
 
 const T = { edit: 2600, accept: 6400, chrome: 7400 };
-const STORE = 9000;
+const STORE = 1500;
 const DASH = 15000;
 
 const BEFORE = [
@@ -116,7 +116,8 @@ function build(slots: Slots): SceneDef {
   // A newer store recording (with its hero video playing) replaces the old one when dropped in.
   const store = slotClip("biro-site", slots) ?? SITES.biro;
   const dashAt = T.chrome + STORE;
-  const end = dashAt + (dash ? DASH : 0) + 300;
+  // Without the dashboard recording, the store plays alone a little longer.
+  const end = dash ? dashAt + DASH + 300 : T.chrome + 9300;
 
   function GrokBuild({ t, playing, live }: SceneProps) {
     const focus = t < T.chrome ? 0 : 1;
