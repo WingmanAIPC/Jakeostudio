@@ -881,7 +881,7 @@
 
 .appIcon[data-app="grokbuild"] {
   color: #e8e8ea;
-  background: linear-gradient(160deg, #26262a, #0c0c0e);
+  background: #000;
 }
 
 /* An app's own icon image fills its tile */

@@ -12,13 +12,11 @@ import {
   Todo,
   ui,
 } from "../../components/case-study/CaseStudy";
-import { IS_PRODUCTION } from "../../lib/siteConfig";
 
 /*
- * Facts only (lib/workIndex.ts, lib/showcase.ts). Everything else is a preview-only
- * TODO for Jake; production drops those rows and sections instead of showing blanks.
+ * Written from Jake's own description (Dec 19). Anything he hasn't covered stays a
+ * preview-only TODO; production drops those sections instead of showing blanks.
  */
-const draft = (node: React.ReactNode) => (IS_PRODUCTION ? undefined : node);
 
 export default function Jgmma() {
   return (
@@ -26,11 +24,11 @@ export default function Jgmma() {
       seo={{
         title: "JGMMA case study | Jake Owens",
         description:
-          "Brand, website, and member platform for Jorge Gurgel Mixed Martial Arts in West Chester, Ohio, with a gamified member app and an owner dashboard.",
+          "Website, business dashboards, and member app for JGMMA, a jiu jitsu studio in West Chester, Ohio, unified in one place and connected to Stripe.",
         path: "/work/jgmma",
       }}
       title="JGMMA"
-      summary="Brand, website, and member platform for Jorge Gurgel Mixed Martial Arts, with an owner dashboard for check-ins, members, and orders."
+      summary="Website, business dashboards, and member app for a jiu jitsu studio, with its operations unified in one place."
       icon={
         <span
           className="grid h-20 w-20 place-items-center rounded-[22px] bg-[#e8282e] text-white md:h-24 md:w-24"
@@ -53,9 +51,9 @@ export default function Jgmma() {
         },
       ]}
       tldr={{
-        problem: draft(<Todo>what the gym needed before this project, in one or two sentences.</Todo>),
-        did: "Brand identity, a website, a gamified member app that gives XP for every check-in, and an owner dashboard for check-ins, members, and orders.",
-        outcome: draft(<Todo>what changed for the gym and its members (real results only).</Todo>),
+        problem: "A jiu jitsu studio running on WooCommerce, with its business operations scattered across separate tools.",
+        did: "A new website, a business operations dashboard for the owners, a separate one for employees, and a member app with training tracking and a leaderboard.",
+        outcome: "The owners manage the business from one dashboard, connected to Stripe, with every subscription migrated over securely.",
       }}
       hero={
         <Figure title="Project reel" detail="Brand, website, member app, and dashboard">
@@ -74,22 +72,55 @@ export default function Jgmma() {
     >
       <CsSection id="scope" title="What I made">
         <div className="space-y-10">
-          <ChipList label="Scope" items={["Brand identity", "Website", "Member app", "Owner dashboard"]} />
-          <Point title="XP for every check-in">
-            <p>Members level up a fight card each time they show up.</p>
+          <ChipList
+            label="Scope"
+            items={["Website", "Owner dashboard", "Employee dashboard", "Member app", "Stripe and subscription migration"]}
+          />
+          <Point title="A website with a better experience">
+            <p>A much more updated and improved experience than the old WooCommerce site.</p>
           </Point>
-          <Point title="An owner dashboard">
-            <p>Check-ins, members, and orders for the gym&rsquo;s owner.</p>
+          <Point title="One dashboard for the owners, one for employees">
+            <p>
+              The owner dashboard is tailored to how the business runs and unifies its tools in one place. Employees get a
+              separate dashboard of their own.
+            </p>
           </Point>
-          <Todo>
-            add 3 to 4 stills (brand marks, website home, member app, dashboard) and I&rsquo;ll place them here.
-          </Todo>
+          <Point title="A member app">
+            <p>Members track their training and time at the gym, and see themselves on a leaderboard.</p>
+          </Point>
+          <div className="grid gap-6 md:grid-cols-2">
+            <Figure title="Website" detail="Walkthrough, muted">
+              <div className="overflow-hidden rounded-site border border-line bg-black">
+                <LoopingClip
+                  sources={[{ src: "/jakeos/slots/jgmma-site.mp4", type: "video/mp4" }]}
+                  poster="/jakeos/slots/jgmma-site.jpg"
+                  label="JGMMA website walkthrough"
+                  width={1280}
+                  height={800}
+                />
+              </div>
+            </Figure>
+            <Figure title="Owner dashboard" detail="Walkthrough, muted">
+              <div className="overflow-hidden rounded-site border border-line bg-black">
+                <LoopingClip
+                  sources={[{ src: "/jakeos/slots/jgmma-dashboard.mp4", type: "video/mp4" }]}
+                  poster="/jakeos/slots/jgmma-dashboard.jpg"
+                  label="JGMMA business dashboard walkthrough"
+                  width={1280}
+                  height={800}
+                />
+              </div>
+            </Figure>
+          </div>
         </div>
       </CsSection>
 
-      <CsSection id="problem" title="Problem" previewOnly>
+      <CsSection id="problem" title="Problem">
         <Prose>
-          <Todo>the gym&rsquo;s situation before: how members checked in, how orders and memberships were tracked.</Todo>
+          <p>
+            JGMMA is a jiu jitsu studio that ran on WooCommerce, and a lot of its business operations were scattered
+            across separate places.
+          </p>
         </Prose>
       </CsSection>
 
@@ -105,9 +136,13 @@ export default function Jgmma() {
         </Prose>
       </CsSection>
 
-      <CsSection id="outcome" title="Outcome" previewOnly>
+      <CsSection id="outcome" title="Outcome">
         <Prose>
-          <Todo>launch status and any real results or client feedback.</Todo>
+          <p>
+            The dashboard brings the studio&rsquo;s tools into one place to manage the business. It&rsquo;s connected
+            to Stripe, and I migrated all of the subscriptions over to the new business dashboard securely.
+          </p>
+          <Todo>launch status and any client feedback, if you want them here.</Todo>
         </Prose>
       </CsSection>
     </CaseStudyPage>
