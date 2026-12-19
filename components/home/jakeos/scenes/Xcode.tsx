@@ -35,10 +35,10 @@ import s from "./scenes.module.css";
  * recording's own shape; until then, the app's screens step through.
  */
 
-const T = { xcode: 3400, type: 3700, build: 9300, built: 10500, sim: 10900 };
+const T = { xcode: 1600, type: 1800, build: 5000, built: 5800, sim: 6100 };
 /** How long the Simulator plays a recording, and the screenshots */
-const SIM_VIDEO = 16000;
-const SIM_SHOTS = 8300;
+const SIM_VIDEO = 10000;
+const SIM_SHOTS = 6900;
 /** Wingman screenshots are iPhone 17 Pro captures */
 const SHOT_AR = 1206 / 2622;
 
@@ -138,7 +138,7 @@ function NavIcon({ kind }: { kind: Kind }) {
 }
 
 const SCREENS = ["splash", "home", "eq-profile", "chat", "chat-reply"];
-const SCREEN_MS = 1600;
+const SCREEN_MS = 1300;
 
 function build(slots: Slots): SceneDef {
   const simA = slotClip("wingman-sim-a", slots);
@@ -181,7 +181,7 @@ function Xcode({ t, playing, live }: SceneProps) {
       {/* Xcode */}
       <Win
         focus={focus === 1}
-        show={t >= 1800}
+        show={t >= 800}
         style={simB ? at(16, 4, 44, 96) : at(20, 4, 56, 96)}
         os="xc-editor"
         bar={

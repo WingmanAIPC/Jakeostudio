@@ -421,7 +421,7 @@ export default function Wingman() {
 
         <div className="mt-14 grid gap-8 md:grid-cols-[minmax(0,260px)_1fr] md:items-start">
           <div className="mx-auto w-full max-w-[240px] md:max-w-none">
-            <Figure title="Walkthrough" detail="Muted, 12 s">
+            <Figure title="Walkthrough" detail="Muted, 7 s">
               <div className="overflow-hidden rounded-[22px] border border-line-strong">
                 <LoopingClip
                   label="Wingman app walkthrough: launch screen, home, EQ type, and a chat with follow-ups"
