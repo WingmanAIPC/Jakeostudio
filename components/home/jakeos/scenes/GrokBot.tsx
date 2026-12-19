@@ -14,8 +14,11 @@ import s from "./scenes.module.css";
  * the hub opens beside the site: the front end and the business side.
  */
 
-const T = { site: 6400, dash: 16800 };
-const DASH = 14000;
+const T = { site: 6400, dash: 7900 };
+/** Site and hub play together this long */
+const DASH = 15000;
+/** Without a hub recording, the site plays alone this long */
+const SOLO = 10400;
 
 type Agent = { id: string; name: string; role: string; color: string };
 const AGENTS: Agent[] = [
@@ -34,14 +37,14 @@ const THREAD: Msg[] = [
   { at: 1500, from: "op", text: "Splitting it up.", chips: ["BUILDA BOY · site", "Writer Ron · copy", "Higgy · admin hub"] },
   { at: 3000, from: "wr", text: "Homepage and pricing copy are in." },
   { at: 4400, from: "bb", text: "operatorlabs.dev is live. Opening it for you." },
-  { at: 15400, from: "hg", text: "The admin hub is ready too: leads, jobs and invoices in one place." },
+  { at: 5600, from: "hg", text: "The admin hub is ready too: leads, jobs and invoices in one place." },
 ];
 
 function busy(id: string, t: number) {
   if (id === "op") return t > 1100 && t < 2400;
   if (id === "wr") return t > 1800 && t < 3000;
   if (id === "bb") return t > 1800 && t < 4400;
-  if (id === "hg") return t > 1800 && t < 15400;
+  if (id === "hg") return t > 1800 && t < 5600;
   return false;
 }
 
@@ -55,13 +58,13 @@ function Avatar({ a, size = 26 }: { a: Agent; size?: number }) {
 
 function build(slots: Slots): SceneDef {
   const hub = slotClip("operator-dashboard", slots);
-  const end = hub ? T.dash + DASH : T.dash;
+  const end = hub ? T.dash + DASH : T.site + SOLO;
 
 function GrokBot({ t, playing, live }: SceneProps) {
   const showHub = !!hub && t >= T.dash;
   const focus = t < T.site ? 0 : showHub ? 2 : 1;
   const shown = THREAD.filter((m) => t >= m.at);
-  const typing = (t > 3300 && t < 4400) || (t > 14400 && t < 15400);
+  const typing = (t > 3300 && t < 4400) || (t > 4700 && t < 5600);
 
   return (
     <>
@@ -121,7 +124,7 @@ function GrokBot({ t, playing, live }: SceneProps) {
             })}
             {typing ? (
               <div className={s.gbTyping}>
-                <Avatar a={agent(t > 9000 ? "hg" : "bb")} size={22} />
+                <Avatar a={agent(t > 4600 ? "hg" : "bb")} size={22} />
                 <span>
                   <i />
                   <i />
