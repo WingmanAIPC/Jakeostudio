@@ -48,10 +48,19 @@ export function LineBrowser({
   );
 }
 
-export function LinePhone({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+export function LinePhone({
+  children,
+  className = "",
+  ar,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  /** The recording's shape (width / height): the screen takes it, so nothing is cropped */
+  ar?: number;
+}) {
   return (
     <div className={`${home.lp} ${className}`.trim()}>
-      <div className={home.lpScreen}>
+      <div className={home.lpScreen} style={ar ? { aspectRatio: String(ar) } : undefined}>
         {children}
         <span className={home.lpIsland} />
       </div>

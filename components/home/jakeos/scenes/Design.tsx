@@ -25,9 +25,10 @@ import type { SceneDef, SceneProps } from "./types";
 import s from "./scenes.module.css";
 
 /*
- * Desktop 2, Design: the hands-on side. Jake's posters open one after another
- * in Photoshop, then Figma shows the Wingman 2.5 file: the hand sketches
- * first, then the finished screens.
+ * Desktop 2, Design: the hands-on side. Jake's cursor opens his posters one
+ * after another in Photoshop (each shown whole, at its own proportions), the
+ * layers panel steps through each file, then Figma shows the Wingman 2.5 file:
+ * the hand sketches first, then the finished screens.
  */
 
 const T = { fig: 9200, ui: 13600, end: 18600 };
@@ -86,7 +87,12 @@ function Design({ t }: SceneProps) {
         bar={
           <span className={s.dzDocs}>
             {POSTERS.map((x, i) => (
-              <span key={x.slug} data-on={i === p ? "" : undefined} data-open={i <= p ? "" : undefined}>
+              <span
+                key={x.slug}
+                data-on={i === p ? "" : undefined}
+                data-open={i <= p ? "" : undefined}
+                data-os={`ps-tab-${i}`}
+              >
                 {x.name}.psd
                 <TbX />
               </span>
@@ -114,15 +120,22 @@ function Design({ t }: SceneProps) {
                 key={x.slug}
                 className={s.psDoc}
                 data-on={i === p ? "" : undefined}
-                style={{ aspectRatio: `${x.w} / ${x.h}` }}
+                style={{ "--ar": `${x.w} / ${x.h}` } as React.CSSProperties}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={posterSrc(x.slug, 800)} alt="" width={x.w} height={x.h} loading="lazy" decoding="async" />
-                <span className={s.ants} data-on={i === p && local > 900 && local < 1900 ? "" : undefined} />
               </div>
             ))}
           </div>
-          <span className={s.dzZoom}>{POSTERS[p].name}.psd @ 50% (RGB/8)</span>
+          {local < 700 ? (
+            <span className={s.psOpening}>
+              Opening {POSTERS[p].name}.psd
+              <i style={{ transform: `scaleX(${Math.min(1, local / 600)})` }} />
+            </span>
+          ) : null}
+          <span className={s.dzZoom}>
+            {POSTERS[p].name}.psd @ {local < 900 ? 33.3 : 50}% (RGB/8)
+          </span>
         </div>
         <div className={s.psPanel} data-os="ps-layers">
           <div className={s.psTabs}>
@@ -137,7 +150,7 @@ function Design({ t }: SceneProps) {
           <ul className={s.psLayers}>
             {POSTERS[p].layers.map((name, i) => (
               <li key={name} data-on={i === layer ? "" : undefined}>
-                <TbEye />
+                <TbEye data-off={i === layer && local > 1500 && local < 1800 ? "" : undefined} />
                 <i data-n={i} />
                 <span>{name}</span>
               </li>
@@ -228,8 +241,11 @@ function Design({ t }: SceneProps) {
 const scene: SceneDef = {
   duration: T.end,
   cues: [
-    { at: 1200, to: "ps-canvas" },
-    { at: PER * 2 + 300, to: "ps-layers", click: true },
+    { at: 900, to: "ps-canvas" },
+    { at: 1500, to: "ps-layers", click: true },
+    // The cursor opens each next poster from its tab
+    ...[1, 2, 3].map((i) => ({ at: PER * i - 450, to: `ps-tab-${i}`, click: true })),
+    { at: PER * 3 + 900, to: "ps-canvas" },
     { at: T.fig + 900, to: "fg-canvas" },
     { at: T.ui - 500, to: "fg-page", click: true },
   ],

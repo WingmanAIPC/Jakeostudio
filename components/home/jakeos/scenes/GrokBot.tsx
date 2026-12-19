@@ -12,7 +12,7 @@ import s from "./scenes.module.css";
  * Chrome, and the brand film plays as the design showcase.
  */
 
-const T = { site: 6400, film: 12600, end: 18800 };
+const T = { site: 6400, film: 16800, end: 26000 };
 
 type Agent = { id: string; name: string; role: string; color: string };
 const AGENTS: Agent[] = [
@@ -31,14 +31,14 @@ const THREAD: Msg[] = [
   { at: 1500, from: "op", text: "Splitting it up.", chips: ["BUILDA BOY · site", "Writer Ron · copy", "Higgy · brand film"] },
   { at: 3000, from: "wr", text: "Homepage and pricing copy are in." },
   { at: 4400, from: "bb", text: "operatorlabs.dev is live. Opening it for you." },
-  { at: 11200, from: "hg", text: "Brand film is cut and ready for the showcase." },
+  { at: 15400, from: "hg", text: "Brand film is cut and ready for the showcase." },
 ];
 
 function busy(id: string, t: number) {
   if (id === "op") return t > 1100 && t < 2400;
   if (id === "wr") return t > 1800 && t < 3000;
   if (id === "bb") return t > 1800 && t < 4400;
-  if (id === "hg") return t > 1800 && t < 11200;
+  if (id === "hg") return t > 1800 && t < 15400;
   return false;
 }
 
@@ -50,10 +50,10 @@ function Avatar({ a, size = 26 }: { a: Agent; size?: number }) {
   );
 }
 
-function GrokBot({ t, playing }: SceneProps) {
+function GrokBot({ t, playing, live }: SceneProps) {
   const focus = t < T.site ? 0 : t < T.film ? 1 : 2;
   const shown = THREAD.filter((m) => t >= m.at);
-  const typing = (t > 3300 && t < 4400) || (t > 10200 && t < 11200);
+  const typing = (t > 3300 && t < 4400) || (t > 14400 && t < 15400);
 
   return (
     <>
@@ -133,7 +133,9 @@ function GrokBot({ t, playing }: SceneProps) {
       <Win
         focus={focus === 1}
         show={t >= T.site - 500}
-        style={at(34, 4, 66, 74)}
+        style={at(30, 3, 70, 82)}
+        align={[1, 0]}
+        ar={SITES.operator.width / SITES.operator.height}
         os="gb-site"
         browser
         bar={
@@ -148,14 +150,16 @@ function GrokBot({ t, playing }: SceneProps) {
         }
       >
         <Page url="operatorlabs.dev" loading={prog(t, T.site - 300, T.site + 500)}>
-          {t >= T.site - 400 ? <SceneVideo clip={SITES.operator} playing={playing} /> : null}
+          {t >= T.site - 400 ? <SceneVideo clip={SITES.operator} playing={playing} live={live} /> : null}
         </Page>
       </Win>
 
       <Win
         focus={focus === 2}
         show={t >= T.film - 500}
-        style={at(46, 30, 54, 70)}
+        style={at(42, 28, 58, 72)}
+        align={[1, 1]}
+        ar={FILMS.operator.width / FILMS.operator.height}
         os="gb-film"
         bar={
           <span className={s.gbCompBar}>
@@ -165,8 +169,8 @@ function GrokBot({ t, playing }: SceneProps) {
           </span>
         }
       >
-        <div className={s.filmBody}>
-          {t >= T.film - 400 ? <SceneVideo clip={FILMS.operator} playing={playing} /> : null}
+        <div className={`${s.filmBody} ${s.media}`}>
+          {t >= T.film - 400 ? <SceneVideo clip={FILMS.operator} playing={playing} live={live} /> : null}
         </div>
       </Win>
     </>

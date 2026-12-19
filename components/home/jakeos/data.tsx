@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { SiAppstore, SiClaude, SiVercel, SiXcode } from "react-icons/si";
-import { TbBrush, TbFileText, TbHammer, TbMail } from "react-icons/tb";
+import { TbBrush, TbCube, TbFileText, TbFileTypePdf, TbMail } from "react-icons/tb";
 import { CONTACT } from "../../../lib/siteConfig";
 import os from "./jakeos.module.css";
 
@@ -10,7 +10,15 @@ import os from "./jakeos.module.css";
  * recognisable at a glance. Every project fact comes from the case studies.
  */
 
-export type SpaceId = "desktop" | "design" | "xcode" | "claude" | "grokbot" | "grokbuild" | "aftereffects";
+export type SpaceId =
+  | "desktop"
+  | "design"
+  | "xcode"
+  | "claude"
+  | "grokbot"
+  | "grokbuild"
+  | "aftereffects"
+  | "resume";
 
 export interface Space {
   id: SpaceId;
@@ -18,16 +26,19 @@ export interface Space {
   name: string;
   /** Frontmost app when the space opens (menu bar) */
   app: string;
+  /** Its icon, for the light Mission Control on phones */
+  icon: AppKey;
 }
 
 export const SPACES: Space[] = [
-  { id: "desktop", name: "Desktop", app: "Finder" },
-  { id: "design", name: "Design", app: "Photoshop" },
-  { id: "xcode", name: "Xcode", app: "Xcode" },
-  { id: "claude", name: "Claude Code", app: "Claude" },
-  { id: "grokbot", name: "Grok Bot", app: "Grok Bot" },
-  { id: "grokbuild", name: "Grok Build", app: "Grok Build" },
-  { id: "aftereffects", name: "After Effects", app: "After Effects" },
+  { id: "desktop", name: "Desktop", app: "Finder", icon: "jo" },
+  { id: "design", name: "Design", app: "Photoshop", icon: "ps" },
+  { id: "xcode", name: "Xcode", app: "Xcode", icon: "xcode" },
+  { id: "claude", name: "Claude Code", app: "Claude", icon: "claude" },
+  { id: "grokbot", name: "Grok Bot", app: "Grok Bot", icon: "grokbot" },
+  { id: "grokbuild", name: "Grok Build", app: "Grok Build", icon: "grokbuild" },
+  { id: "aftereffects", name: "After Effects", app: "After Effects", icon: "ae" },
+  { id: "resume", name: "Resume", app: "Acrobat", icon: "acrobat" },
 ];
 
 /* ───────────────────────── App glyphs ───────────────────────── */
@@ -47,6 +58,25 @@ export function BlobGlyph({ className, eyes = "#000" }: { className?: string; ey
       <path d="M12.6 12.2l1.1 4.6M18.9 11.9l1.3 4.5" stroke={eyes} strokeWidth="2.4" strokeLinecap="round" />
     </svg>
   );
+}
+
+/**
+ * Grok Build's own app icon. Drop the icon exported from the installed app at
+ * public/jakeos/icons/grokbuild.png (square, 256px or more) and it shows
+ * everywhere the app appears; until then a plain cube stands in.
+ */
+export const GROK_BUILD_ICON = "/jakeos/icons/grokbuild.png";
+
+function GrokBuildGlyph() {
+  const [ok, setOk] = useState(true);
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const img = ref.current;
+    if (img && img.complete && img.naturalWidth === 0) setOk(false);
+  }, []);
+  if (!ok) return <TbCube />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img ref={ref} src={GROK_BUILD_ICON} alt="" width={256} height={256} className={os.iconImg} onError={() => setOk(false)} />;
 }
 
 /** The jo monogram, Jake's own mark, stands in for Finder. */
@@ -84,7 +114,8 @@ export type AppKey =
   | "mail"
   | "vercel"
   | "procreate"
-  | "appstore";
+  | "appstore"
+  | "acrobat";
 
 /** A full app icon tile in the app's own colours. Sized by its parent (font-size sets the glyph). */
 export function AppIcon({ app, className = "" }: { app: AppKey; className?: string }) {
@@ -118,7 +149,10 @@ export function AppIcon({ app, className = "" }: { app: AppKey; className?: stri
       glyph = <BlobGlyph eyes="#000" />;
       break;
     case "grokbuild":
-      glyph = <TbHammer />;
+      glyph = <GrokBuildGlyph />;
+      break;
+    case "acrobat":
+      glyph = <TbFileTypePdf />;
       break;
     case "chrome":
       glyph = <span className={os.chromeMark} />;
@@ -173,7 +207,7 @@ export const DOCK: DockItem[] = [
   { id: "chrome", label: "Google Chrome", space: 3 },
   { id: "ae", label: "After Effects", space: 6, compact: true, divider: true },
   { id: "pr", label: "Premiere Pro", space: 6 },
-  { id: "resume", label: "Resume.pdf", href: CONTACT.resume, external: true, divider: true },
+  { id: "acrobat", label: "Resume", space: 7, compact: true, divider: true },
   { id: "mail", label: "Email Jake", href: CONTACT.mailto },
 ];
 
@@ -190,6 +224,7 @@ export const NOTES: Note[] = [
   { id: "vercel", app: "vercel", appName: "Vercel", title: "Deployment ready", body: "birolabels.com is live.", space: 5 },
   { id: "ae", app: "ae", appName: "After Effects", title: "Render complete", body: "STARGIRL_final.mp4", space: 6 },
   { id: "grokbuild", app: "grokbuild", appName: "Grok Build", title: "Grok Build", body: "The Stripe webhook change is ready to review.", space: 5 },
+  { id: "acrobat", app: "acrobat", appName: "Acrobat", title: "Resume.pdf", body: "Jake Owens, Product Designer. 1 page.", space: 7 },
 ];
 
 export const noteById = (id: string) => NOTES.find((n) => n.id === id)!;

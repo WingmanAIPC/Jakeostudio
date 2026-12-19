@@ -1,13 +1,15 @@
-import React, { memo, useEffect, useRef, useState } from "react";
+import React, { memo, useEffect, useMemo, useRef, useState } from "react";
+import type { Slots } from "../../../../lib/jakeosSlots";
 import type { ReelSlot } from "../../../../lib/media";
 import type { SpaceId } from "../data";
 import { appAt } from "./kit";
-import type { Cue, SceneDef } from "./types";
+import type { Cue, SceneDef, SceneFactory } from "./types";
 import aftereffects from "./AfterEffects";
 import claude from "./Claude";
 import design from "./Design";
 import grokbot from "./GrokBot";
 import grokbuild from "./GrokBuild";
+import resume from "./Resume";
 import xcode from "./Xcode";
 import s from "./scenes.module.css";
 
@@ -17,11 +19,22 @@ import s from "./scenes.module.css";
  * the desktop is the active one and the hero is on screen.
  *
  * - On the tour, a scene plays once, then hands back to the tour.
- * - When the visitor drives, a scene loops after a short hold.
+ * - When the visitor drives, a scene loops after a short hold; JakeOS counts
+ *   the plays (onEnd fires at the end of each) and moves on after two.
+ * - Only the desktop in front (and the one sliding away) is rendered at all,
+ *   plus every desktop while Mission Control is open, as still thumbnails.
  * - With reduced motion, a scene shows its finished state and never moves.
  */
 
-const SCENES: Partial<Record<SpaceId, SceneDef>> = { design, xcode, claude, grokbot, grokbuild, aftereffects };
+const SCENES: Partial<Record<SpaceId, SceneDef | SceneFactory>> = {
+  design,
+  xcode,
+  claude,
+  grokbot,
+  grokbuild,
+  aftereffects,
+  resume,
+};
 
 /** Re-render rate while a scene plays */
 const FRAME = 1000 / 30;
@@ -31,6 +44,8 @@ const HOLD = 3200;
 type Props = {
   id: SpaceId;
   active: boolean;
+  /** Render this desktop at all (in front, sliding away, or in Mission Control) */
+  shown: boolean;
   /** Changes each time a desktop is opened: the active scene starts over */
   playKey: number;
   /** The hero is on screen, the tab is visible and the tour is not paused */
@@ -39,13 +54,15 @@ type Props = {
   tour: boolean;
   reduced: boolean;
   reels: Partial<Record<ReelSlot, boolean>>;
+  slots: Slots;
   onCue: (cue: Cue) => void;
   onEnd: () => void;
   onApp: (name: string) => void;
 };
 
-function Host({ id, active, playKey, running, tour, reduced, reels, onCue, onEnd, onApp }: Props) {
-  const def = SCENES[id]!;
+function Host({ id, active, shown, playKey, running, tour, reduced, reels, slots, onCue, onEnd, onApp }: Props) {
+  const entry = SCENES[id]!;
+  const def = useMemo(() => (typeof entry === "function" ? entry(slots) : entry), [entry, slots]);
   // Before its first visit a desktop shows its finished state (Mission Control thumbnails).
   const [t, setT] = useState(def.duration);
   const tRef = useRef(def.duration);
@@ -85,15 +102,16 @@ function Host({ id, active, playKey, running, tour, reduced, reels, onCue, onEnd
       });
 
       if (next >= def.duration) {
+        if (!ended.current) {
+          ended.current = true;
+          cb.current.onEnd();
+        }
         if (tour) {
           next = def.duration;
-          if (!ended.current) {
-            ended.current = true;
-            cb.current.onEnd();
-          }
         } else if (next >= def.duration + HOLD) {
           next = 0;
           fired.current = new Set();
+          ended.current = false;
         }
       }
 
@@ -119,10 +137,17 @@ function Host({ id, active, playKey, running, tour, reduced, reels, onCue, onEnd
     }
   }, [active, t, def]);
 
+  if (!shown) return null;
   const Comp = def.Comp;
   return (
     <div className={s.scene}>
-      <Comp t={Math.min(t, def.duration)} playing={active && running && !reduced} reels={reels} />
+      <Comp
+        t={Math.min(t, def.duration)}
+        playing={active && running && !reduced}
+        live={active}
+        reels={reels}
+        slots={slots}
+      />
     </div>
   );
 }
@@ -133,6 +158,8 @@ export const SceneHost = memo(
   (a, b) =>
     a.id === b.id &&
     a.active === b.active &&
+    a.shown === b.shown &&
+    a.slots === b.slots &&
     (a.active ? a.playKey : 0) === (b.active ? b.playKey : 0) &&
     a.running === b.running &&
     a.tour === b.tour &&

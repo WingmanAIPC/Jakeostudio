@@ -13,47 +13,37 @@ import {
 } from "react-icons/tb";
 import { clipFor } from "../../../../lib/media";
 import { ytPoster } from "../../../../lib/showcase";
-import { at, SceneVideo, Win } from "./kit";
+import { at, SceneVideo, SceneYouTube, Win } from "./kit";
 import { FILMS } from "./sites";
 import type { SceneDef, SceneProps } from "./types";
 import s from "./scenes.module.css";
 
 /*
- * Desktop 7, After Effects: the video side. Jake steps through his comps:
- * the Cloverleaf outro, the Wingman commercial, STARGIRL and Midwest, with
- * layers, keyframes and a playhead on the timeline. Then the tour loops home.
+ * Desktop 7, After Effects: the video side. Jake steps through his comps, and
+ * each one plays long enough to watch: the Wingman commercial from the top
+ * (20 s), STARGIRL from 1:36 (15 s), Midwest from 3:50 to 4:15, then the
+ * Cloverleaf outro, with layers, keyframes and a playhead on the timeline.
+ * STARGIRL and Midwest play from YouTube with the player's own start and end.
  */
-
-const PER = 4300;
-const T = { end: PER * 4 + 700 };
 
 type Comp = {
   name: string;
   file: string;
   fps: string;
+  /** How long the comp plays, ms */
+  ms: number;
   layers: [string, number, number, number][];
   video?: "cloverleaf" | "wingman";
-  still?: string;
+  yt?: { id: string; start: number; end: number };
 };
 
 /* layers: [name, label colour index, start %, end %] */
 const COMPS: Comp[] = [
   {
-    name: "Cloverleaf outro",
-    file: "Cloverleaf_outro.aep",
-    fps: "23.976 fps",
-    video: "cloverleaf",
-    layers: [
-      ["Logo build", 0, 18, 96],
-      ["Light sweep", 1, 30, 62],
-      ["Outro_v3.mov", 2, 0, 100],
-      ["Score.wav", 3, 0, 100],
-    ],
-  },
-  {
     name: "Wingman commercial",
     file: "Wingman_commercial.aep",
     fps: "30 fps",
+    ms: 20000,
     video: "wingman",
     layers: [
       ["Title: Wingman", 0, 52, 100],
@@ -66,7 +56,8 @@ const COMPS: Comp[] = [
     name: "STARGIRL",
     file: "STARGIRL.aep",
     fps: "24 fps",
-    still: ytPoster("OZf9mW6tnT8"),
+    ms: 15000,
+    yt: { id: "OZf9mW6tnT8", start: 96, end: 111 },
     layers: [
       ["STARGIRL title", 0, 6, 40],
       ["Runway glow", 1, 22, 100],
@@ -78,7 +69,8 @@ const COMPS: Comp[] = [
     name: "Midwest",
     file: "Midwest.aep",
     fps: "23.976 fps",
-    still: ytPoster("iZUIeVODCgs"),
+    ms: 25000,
+    yt: { id: "iZUIeVODCgs", start: 230, end: 255 },
     layers: [
       ["Midwest title", 0, 0, 34],
       ["Grade adjust", 4, 0, 100],
@@ -86,19 +78,42 @@ const COMPS: Comp[] = [
       ["Ambience.wav", 3, 0, 100],
     ],
   },
+  {
+    name: "Cloverleaf outro",
+    file: "Cloverleaf_outro.aep",
+    fps: "23.976 fps",
+    ms: 6500,
+    video: "cloverleaf",
+    layers: [
+      ["Logo build", 0, 18, 96],
+      ["Light sweep", 1, 30, 62],
+      ["Outro_v3.mov", 2, 0, 100],
+      ["Score.wav", 3, 0, 100],
+    ],
+  },
 ];
+
+/** When each comp starts, ms into the scene */
+const STARTS = COMPS.reduce<number[]>((a, c, i) => [...a, i ? a[i - 1] + COMPS[i - 1].ms : 0], []);
+const T = { end: STARTS[COMPS.length - 1] + COMPS[COMPS.length - 1].ms + 500 };
+const compAt = (t: number) => {
+  let k = 0;
+  for (let i = 0; i < STARTS.length; i++) if (t >= STARTS[i]) k = i;
+  return k;
+};
 
 const KEYS = [8, 22, 41, 63, 80];
 
-function AfterEffects({ t, playing, reels }: SceneProps) {
-  const c = Math.min(COMPS.length - 1, Math.floor(t / PER));
-  const local = (t - c * PER) / PER;
+function AfterEffects({ t, playing, live, reels }: SceneProps) {
+  const c = compAt(t);
   const comp = COMPS[c];
-  const head = 0.04 + Math.min(1, local) * 0.9;
+  const local = Math.min(1, (t - STARTS[c]) / comp.ms);
+  const head = 0.04 + local * 0.9;
   const sel = Math.min(comp.layers.length - 1, Math.floor(local * 4));
-  const frames = Math.floor(head * 240);
-  const tc = `0:00:${String(Math.floor(frames / 24)).padStart(2, "0")}:${String(frames % 24).padStart(2, "0")}`;
-  const rendered = t >= PER * 4 - 200;
+  const frames = Math.floor(((t - STARTS[c]) / 1000) * 24 + (comp.yt ? comp.yt.start * 24 : 0));
+  const secs = Math.floor(frames / 24);
+  const tc = `0:${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}:${String(frames % 24).padStart(2, "0")}`;
+  const rendered = t >= T.end - 1400;
 
   return (
     <Win
@@ -142,20 +157,18 @@ function AfterEffects({ t, playing, reels }: SceneProps) {
             <div className={s.aeFrame}>
               {COMPS.map((x, i) =>
                 i !== c ? null : x.video ? (
-                  <SceneVideoFor key={x.name} which={x.video} playing={playing} reels={reels} />
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <SceneVideoFor key={x.name} which={x.video} playing={playing} live={live} reels={reels} />
+                ) : x.yt ? (
+                  <SceneYouTube
                     key={x.name}
-                    className={s.aeStill}
-                    src={x.still}
-                    alt=""
-                    width={1280}
-                    height={720}
-                    decoding="async"
-                    style={{ transform: `scale(${1.04 + local * 0.08})` }}
+                    id={x.yt.id}
+                    start={x.yt.start}
+                    end={x.yt.end}
+                    playing={playing}
+                    live={live}
+                    poster={ytPoster(x.yt.id)}
                   />
-                ),
+                ) : null,
               )}
               <span className={s.aeSafe} />
             </div>
@@ -208,7 +221,7 @@ function AfterEffects({ t, playing, reels }: SceneProps) {
       {rendered ? (
         <p className={s.aeRender}>
           <span>Render Queue</span>
-          <b>Midwest_final.mp4 · Done</b>
+          <b>Cloverleaf_outro_final.mp4 · Done</b>
         </p>
       ) : null}
     </Win>
@@ -218,21 +231,24 @@ function AfterEffects({ t, playing, reels }: SceneProps) {
 function SceneVideoFor({
   which,
   playing,
+  live,
   reels,
 }: {
   which: "cloverleaf" | "wingman";
   playing: boolean;
+  live: boolean;
   reels: SceneProps["reels"];
 }) {
-  const clip = which === "cloverleaf" ? clipFor("cloverleaf", reels) : FILMS.wingman;
-  return <SceneVideo clip={clip} playing={playing} />;
+  // The commercial plays from its first frame, once, for its 20 seconds here.
+  const clip = which === "cloverleaf" ? clipFor("cloverleaf", reels) : FILMS.wingmanAd;
+  return <SceneVideo clip={clip} playing={playing} live={live} loop={which === "cloverleaf"} />;
 }
 
 const scene: SceneDef = {
   duration: T.end,
   cues: [
     { at: 800, to: "ae-timeline" },
-    ...[1, 2, 3].map((i) => ({ at: PER * i - 500, to: "ae-project", click: true })),
+    ...[1, 2, 3].map((i) => ({ at: STARTS[i] - 500, to: "ae-project", click: true })),
   ],
   apps: [[0, "After Effects"]],
   Comp: AfterEffects,

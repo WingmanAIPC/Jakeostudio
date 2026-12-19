@@ -102,7 +102,7 @@ export default function CaseStudies({ reels }: { reels: Partial<Record<ReelSlot,
                   </div>
                   <div className={home.caseStage} aria-hidden>
                     {cs.frame === "phone" ? (
-                      <LinePhone>{video}</LinePhone>
+                      <LinePhone ar={clip.width / clip.height}>{video}</LinePhone>
                     ) : (
                       <LineBrowser tab={cs.tab ?? cs.title} url={cs.url ?? ""}>
                         {video}

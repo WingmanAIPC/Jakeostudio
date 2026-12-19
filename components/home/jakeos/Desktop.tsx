@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { TbSchool, TbTrophy } from "react-icons/tb";
+import { TbBrandApple, TbSchool, TbTrophy } from "react-icons/tb";
 import { CONFIRMED, CONTACT } from "../../../lib/siteConfig";
 import { ArrowRight, ArrowUpRight, ExternalLink } from "../../site/ui";
 import os from "./jakeos.module.css";
 
 /*
- * Desktop 1: Jake's introduction. A white hero card with big black type, his
- * portrait, three highlights and two widgets, as frosted white tiles over the
- * earth at sunrise. This is the one space rendered on the server: it holds the
+ * Desktop 1: Jake's introduction. Glass tiles over the earth at sunrise, clear
+ * at the top and frosted toward the bottom: the hero with big type, his
+ * portrait, three highlights (Wingman, the Adobe title, his degree) and two
+ * widgets. This is the one space rendered on the server: it holds the
  * page's h1 and its first paint.
  */
 
@@ -67,31 +68,57 @@ export default function Desktop({ portrait }: { portrait: string | null }) {
 
         <ul className={os.highs} aria-label="Highlights">
           <li style={{ "--i": 2 } as React.CSSProperties}>
-            <Link href="/work/wingman" prefetch={false} className={`${os.tile} ${os.high}`}>
-              <span className={os.highIcon} data-tone="wingman" aria-hidden>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/optimized/wingman-icon.webp" alt="" width={44} height={44} />
+            <Link href="/work/wingman" prefetch={false} className={`${os.tile} ${os.high}`} data-tone="wingman">
+              <span className={os.highKicker}>
+                <TbBrandApple aria-hidden /> Live on the App Store
               </span>
-              <strong>Wingman</strong>
-              <span>Designed and built solo. Live on the App Store.</span>
+              <span className={os.highArt} aria-hidden>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className={os.highAppIcon} src="/optimized/wingman-icon.webp" alt="" width={64} height={64} />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  className={os.highPhone}
+                  src="/jakeos/wingman/home-sm.webp"
+                  alt=""
+                  width={360}
+                  height={783}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </span>
+              <strong className={os.highTitle}>Wingman</strong>
+              <span className={os.highSub}>An EQ coach for iPhone, designed and built solo.</span>
+              <ArrowUpRight className={os.highGo} />
             </Link>
           </li>
           <li style={{ "--i": 3 } as React.CSSProperties}>
-            <Link href="/about#story-title" prefetch={false} className={`${os.tile} ${os.high}`}>
-              <span className={os.highIcon} data-tone="adobe" aria-hidden>
-                <TbTrophy />
+            <Link href="/about#story-title" prefetch={false} className={`${os.tile} ${os.high}`} data-tone="adobe">
+              <span className={os.highKicker}>
+                <TbTrophy aria-hidden /> Adobe Certified Associate
               </span>
-              <strong>1st of 44,000</strong>
-              <span>Adobe Certified Associate US Nationals, 2021</span>
+              <span className={os.highArt} aria-hidden>
+                <span className={os.highBig}>
+                  1<sup>st</sup>
+                </span>
+                <span className={os.highOf}>of 44,000</span>
+              </span>
+              <strong className={os.highTitle}>US National Champion</strong>
+              <span className={os.highSub}>2021, and 6th at the worldwide final.</span>
+              <ArrowUpRight className={os.highGo} />
             </Link>
           </li>
           <li style={{ "--i": 4 } as React.CSSProperties}>
-            <Link href="/about" prefetch={false} className={`${os.tile} ${os.high}`}>
-              <span className={os.highIcon} data-tone="ud" aria-hidden>
-                <TbSchool />
+            <Link href="/about" prefetch={false} className={`${os.tile} ${os.high}`} data-tone="ud">
+              <span className={os.highKicker}>
+                <TbSchool aria-hidden /> University of Dayton
               </span>
-              <strong>BFA, Graphic Design</strong>
-              <span>University of Dayton, 2025</span>
+              <span className={os.highArt} aria-hidden>
+                <span className={`${os.highBig} ${os.highOutline}`}>BFA</span>
+                <span className={os.highOf}>Class of 2025</span>
+              </span>
+              <strong className={os.highTitle}>Graphic Design</strong>
+              <span className={os.highSub}>With a minor in Media Communications.</span>
+              <ArrowUpRight className={os.highGo} />
             </Link>
           </li>
         </ul>
