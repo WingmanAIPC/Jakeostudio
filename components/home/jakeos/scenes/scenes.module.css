@@ -30,6 +30,9 @@
 .win {
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
   position: absolute;
+  /* Each window is its own layer: what is stacked inside one (the poster
+     documents) never pokes through a window in front of it */
+  isolation: isolate;
   left: var(--x);
   top: var(--y);
   width: var(--w);
@@ -2447,18 +2450,19 @@
 .dzStack {
   position: absolute;
   inset: 4% 4% 8%;
+  isolation: isolate;
   container-type: size;
 }
 
 /* Posters open as documents stacked on top of each other, each a step down
    and to the right of the last, the way floating documents cascade */
 .dzStack .psDoc {
-  --step-x: 7cqw;
-  --step-y: 5cqh;
+  --step-x: 6cqw;
+  --step-y: 4cqh;
   position: absolute;
   left: calc(4cqw + var(--n) * var(--step-x));
   top: calc(2cqh + var(--n) * var(--step-y));
-  width: min(100cqw - 4cqw - 3 * var(--step-x), (100cqh - 2cqh - 3 * var(--step-y)) * (var(--ar)));
+  width: min(100cqw - 4cqw - 4 * var(--step-x), (100cqh - 2cqh - 4 * var(--step-y)) * (var(--ar)));
   opacity: 0;
   transform: scale(0.9);
   transition:

@@ -46,10 +46,27 @@ export type Client = {
   dashUrl: string;
 };
 
-type ClientDef = { key: string; label: string; url: string; site?: Clip; siteSlot?: SlotId; dashSlot?: SlotId; dashUrl: string };
+type ClientDef = {
+  key: string;
+  label: string;
+  url: string;
+  /** The recording made for JakeOS */
+  site?: Clip;
+  /** A newer recording in this slot takes its place */
+  siteSlot?: SlotId;
+  dashSlot?: SlotId;
+  dashUrl: string;
+};
 
 const CLIENTS: ClientDef[] = [
-  { key: "chicken", label: "CM Chicken", url: "cm-chicken-eta.vercel.app", site: SITES.chicken, dashUrl: "" },
+  {
+    key: "chicken",
+    label: "CM Chicken",
+    url: "cm-chicken-eta.vercel.app",
+    site: SITES.chicken,
+    siteSlot: "chicken-site",
+    dashUrl: "",
+  },
   {
     key: "jgmma",
     label: "JGMMA",
@@ -90,7 +107,7 @@ export function clients(slots: Slots): Client[] {
     key: c.key,
     label: c.label,
     url: c.url,
-    site: c.site ?? (c.siteSlot ? slotClip(c.siteSlot, slots) : null),
+    site: (c.siteSlot ? slotClip(c.siteSlot, slots) : null) ?? c.site ?? null,
     dash: c.dashSlot ? slotClip(c.dashSlot, slots) : null,
     dashUrl: c.dashUrl,
   })).filter((c) => c.site);

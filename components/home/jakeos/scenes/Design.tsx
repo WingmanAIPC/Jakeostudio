@@ -27,17 +27,18 @@ import s from "./scenes.module.css";
 /*
  * Desktop 2, Design: the hands-on side. Jake's cursor opens his posters one
  * after another in Photoshop: each opens in a new tab, as a new document on
- * top of the ones already open, so all four end up stacked and overlapping,
+ * top of the ones already open, so all five end up stacked and overlapping,
  * each whole at its own proportions. Then Figma shows the Wingman 2.5 file:
  * the hand sketches first, then the finished screens.
  */
 
-const T = { fig: 10800, ui: 15200, end: 20200 };
+const T = { fig: 12400, ui: 16800, end: 21800 };
 
 const POSTERS = [
   { slug: "out-of-sync", name: "Out of Sync", w: 700, h: 1024, layers: ["Title", "Outline type", "Figure", "Split", "Mint"] },
   { slug: "lando-norris", name: "Lando Norris", w: 800, h: 1200, layers: ["Number", "Driver", "Speed lines", "Grain", "Papaya"] },
   { slug: "playboi-carti", name: "Playboi Carti", w: 800, h: 1067, layers: ["Type", "Portrait", "Halftone", "Red wash", "Paper"] },
+  { slug: "bionic-kid", name: "Bionic Kid", w: 800, h: 1018, layers: ["Title", "Arm", "Glow", "Texture", "Background"] },
   { slug: "korean-bbq", name: "Decibel Chicken", w: 800, h: 1067, layers: ["Wordmark", "Mascot", "Wings", "Locations", "Orange"] },
 ];
 const PER = T.fig / POSTERS.length;
@@ -245,8 +246,8 @@ const scene: SceneDef = {
   cues: [
     { at: 900, to: "ps-canvas" },
     // The cursor opens each next poster in a new tab
-    ...[1, 2, 3].map((i) => ({ at: PER * i - 450, to: `ps-tab-${i}`, click: true })),
-    { at: PER * 3 + 900, to: "ps-canvas" },
+    ...[1, 2, 3, 4].map((i) => ({ at: PER * i - 450, to: `ps-tab-${i}`, click: true })),
+    { at: PER * 4 + 900, to: "ps-canvas" },
     { at: T.fig + 900, to: "fg-canvas" },
     { at: T.ui - 500, to: "fg-page", click: true },
   ],

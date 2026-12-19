@@ -8,12 +8,13 @@
  *   Simulator (Xcode desktop). With both, two phones play side by side.
  * - <project>-site / <project>-dashboard: a client's public site and its
  *   admin dashboard, shown as a pair (the front end and the business side).
- *   biro-site replaces the older Biro store recording; operator-dashboard is
+ *   chicken-site and biro-site replace the older recordings of those sites; operator-dashboard is
  *   the Operator Labs admin hub, shown beside operatorlabs.dev.
  */
 export const SLOT_IDS = [
   "wingman-sim-a",
   "wingman-sim-b",
+  "chicken-site",
   "biro-site",
   "biro-dashboard",
   "cmc-site",
