@@ -24,6 +24,9 @@ import s from "./scenes.module.css";
  * (20 s), STARGIRL from 1:36 (15 s), Midwest from 3:50 to 4:15, then the
  * Cloverleaf outro, with layers, keyframes and a playhead on the timeline.
  * STARGIRL and Midwest play from YouTube with the player's own start and end.
+ * Once a comp starts playing, the project and effects panels slide away and
+ * the timeline shrinks, so the video plays big; they come back as the cursor
+ * picks the next comp.
  */
 
 type Comp = {
@@ -114,6 +117,8 @@ function AfterEffects({ t, playing, live, reels }: SceneProps) {
   const secs = Math.floor(frames / 24);
   const tc = `0:${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}:${String(frames % 24).padStart(2, "0")}`;
   const rendered = t >= T.end - 1400;
+  const inComp = t - STARTS[c];
+  const viewing = inComp > 1300 && inComp < comp.ms - 900;
 
   return (
     <Win
@@ -134,7 +139,8 @@ function AfterEffects({ t, playing, live, reels }: SceneProps) {
         </span>
       }
     >
-      <div className={s.aeGrid}>
+      {/* While a comp plays, the panels make room and the viewer grows to fill the window */}
+      <div className={s.aeGrid} data-view={viewing ? "" : undefined}>
         <aside className={s.aeProject} data-os="ae-project">
           <p>Project</p>
           <span className={s.aeSearch}>

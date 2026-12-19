@@ -19,19 +19,17 @@ import s from "./scenes.module.css";
 
 /*
  * Desktop 8, Resume: Jake's resume open in Acrobat. The cursor picks the
- * highlighter and marks his Adobe title, then reads down the page to the
- * footer. The page is the resume he ships (public/jakeos/resume); it fits the
- * window's width and scrolls, so it reads at full size on any screen.
+ * highlighter and marks his Adobe title; nothing scrolls by itself. The page
+ * (public/jakeos/resume) fits the window's width and the visitor scrolls it
+ * like a real PDF, with a wheel, trackpad or finger.
  */
 
-const T = { mark: 1800, marked: 3200, scroll: 4000, bottom: 15000, end: 17500 };
+const T = { mark: 1800, marked: 3200, share: 7600, end: 10500 };
 
 /* The page, 1700 × 2200; the highlight sits on "Adobe U.S. National Champion." (percent of the page) */
 const MARK = { x: 6.4, y: 27.6, w: 23.6, h: 1.9 };
 
 function Resume({ t }: SceneProps) {
-  const p = prog(t, T.scroll, T.bottom);
-  const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
   const mark = prog(t, T.mark, T.marked);
 
   return (
@@ -66,7 +64,7 @@ function Resume({ t }: SceneProps) {
           <aside className={s.acRail}>
             <TbLayoutGrid />
             <TbMessage2 />
-            <TbHighlight data-os="ac-hl" data-on={t >= T.mark - 300 && t < T.scroll ? "" : undefined} />
+            <TbHighlight data-os="ac-hl" data-on={t >= T.mark - 300 && t < T.marked + 800 ? "" : undefined} />
             <TbPencil />
             <TbTextRecognition />
             <TbSignature />
@@ -80,7 +78,8 @@ function Resume({ t }: SceneProps) {
             <TbBookmark className={s.acDim} />
           </aside>
           <div className={s.acView} data-os="ac-page">
-            <div className={s.acPage} style={{ "--p": eased } as React.CSSProperties}>
+            <div className={s.acScroll}>
+            <div className={s.acPage}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/jakeos/resume/resume-760.webp"
@@ -103,8 +102,9 @@ function Resume({ t }: SceneProps) {
                 }}
               />
             </div>
+            </div>
             <span className={s.acZoom}>
-              <TbMinus /> {t < T.scroll ? "100%" : "Fit width"} <TbPlus />
+              <TbMinus /> Fit width <TbPlus />
             </span>
             <span className={s.acCount}>
               1 / 1 <TbChevronDown />
@@ -122,7 +122,7 @@ const scene: SceneDef = {
     { at: 700, to: "ac-page" },
     { at: T.mark - 500, to: "ac-hl", click: true },
     { at: T.marked - 200, to: "ac-page" },
-    { at: T.bottom + 900, to: "ac-share" },
+    { at: T.share, to: "ac-share" },
   ],
   apps: [[0, "Acrobat"]],
   Comp: Resume,

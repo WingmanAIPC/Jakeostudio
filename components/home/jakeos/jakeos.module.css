@@ -580,6 +580,12 @@
     visibility 0s;
 }
 
+/* Promote the desktops to their own layers just before Mission Control zooms
+   them, so the zoom runs on the GPU without repainting */
+.root[data-prep] .space {
+  will-change: transform;
+}
+
 .space[data-hidden] {
   visibility: hidden;
   transition:
@@ -1495,7 +1501,7 @@
   transform: translate(2px, -2px);
 }
 
-/* Wingman: just the logo, in its green and black, and a glimpse of the app */
+/* Wingman: just the logo, white and green, and a glimpse of the app */
 .highLogo {
   position: relative;
   z-index: 1;
@@ -1508,24 +1514,28 @@
 }
 
 /* Adobe and the degree: one big figure */
+/* The big figure: "st" tucks against the top of the 1, set as an ordinal */
 .highBig {
+  display: inline-flex;
+  align-items: flex-start;
   font-size: 58px;
   font-weight: 700;
-  line-height: 0.85;
+  line-height: 0.82;
   letter-spacing: -0.055em;
   color: #fff;
 }
 
 .highBig sup {
-  margin-left: 2px;
-  font-size: 0.36em;
+  margin: 0.32em 0 0 0.06em;
+  font-size: 0.34em;
   font-weight: 650;
-  letter-spacing: -0.02em;
-  vertical-align: 1.3em;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  vertical-align: baseline;
 }
 
 .highOf {
-  margin-top: 8px;
+  margin-top: 4px;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -1594,7 +1604,7 @@
 }
 
 .dateDow {
-  font-size: 14px;
+  font-size: clamp(14px, 1.3vw, 19px);
   font-weight: 650;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -1602,7 +1612,7 @@
 }
 
 .dateNum {
-  font-size: clamp(52px, 5vw, 76px);
+  font-size: clamp(64px, 7.4vw, 118px);
   font-weight: 300;
   line-height: 0.95;
   letter-spacing: -0.04em;
@@ -1649,7 +1659,7 @@
     justify-items: start;
     align-content: start;
     min-height: 92px;
-    margin: 4px 0 14px;
+    margin: 16px 0 14px;
   }
 
   .highBig {
@@ -1774,4 +1784,8 @@
   height: auto;
   aspect-ratio: 1;
   font-size: calc(26px / var(--ms, 0.3));
+}
+
+.dateMonth {
+  font-size: clamp(12px, 1.1vw, 16px);
 }

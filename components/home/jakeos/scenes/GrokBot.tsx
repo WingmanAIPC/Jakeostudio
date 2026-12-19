@@ -1,18 +1,21 @@
 import React from "react";
-import { TbAt, TbPlayerPlayFilled, TbPlus, TbWorld } from "react-icons/tb";
+import { TbAt, TbLayoutDashboard, TbPlus, TbWorld } from "react-icons/tb";
+import { slotClip, type Slots } from "../../../../lib/jakeosSlots";
 import { BlobGlyph } from "../data";
 import { at, Page, prog, SceneVideo, Win } from "./kit";
-import { FILMS, SITES } from "./sites";
-import type { SceneDef, SceneProps } from "./types";
+import { SITES } from "./sites";
+import type { SceneDef, SceneFactory, SceneProps } from "./types";
 import s from "./scenes.module.css";
 
 /*
  * Desktop 5, Grok Bot: Jake's agent team runs the Operator Labs launch. OPBOT
- * splits the job, the agents report back, the new operatorlabs.dev opens in
- * Chrome, and the brand film plays as the design showcase.
+ * splits the job, the agents report back and operatorlabs.dev opens in
+ * Chrome. With the admin hub recording dropped in (slot operator-dashboard),
+ * the hub opens beside the site: the front end and the business side.
  */
 
-const T = { site: 6400, film: 16800, end: 26000 };
+const T = { site: 6400, dash: 16800 };
+const DASH = 14000;
 
 type Agent = { id: string; name: string; role: string; color: string };
 const AGENTS: Agent[] = [
@@ -27,11 +30,11 @@ const agent = (id: string) => AGENTS.find((a) => a.id === id)!;
 
 type Msg = { at: number; from: string; text: string; chips?: string[] };
 const THREAD: Msg[] = [
-  { at: 300, from: "you", text: "Operator Labs launch: ship the new site and cut a brand film for the showcase." },
-  { at: 1500, from: "op", text: "Splitting it up.", chips: ["BUILDA BOY · site", "Writer Ron · copy", "Higgy · brand film"] },
+  { at: 300, from: "you", text: "Operator Labs launch: ship the new site and the admin hub behind it." },
+  { at: 1500, from: "op", text: "Splitting it up.", chips: ["BUILDA BOY · site", "Writer Ron · copy", "Higgy · admin hub"] },
   { at: 3000, from: "wr", text: "Homepage and pricing copy are in." },
   { at: 4400, from: "bb", text: "operatorlabs.dev is live. Opening it for you." },
-  { at: 15400, from: "hg", text: "Brand film is cut and ready for the showcase." },
+  { at: 15400, from: "hg", text: "The admin hub is ready too: leads, jobs and invoices in one place." },
 ];
 
 function busy(id: string, t: number) {
@@ -50,8 +53,13 @@ function Avatar({ a, size = 26 }: { a: Agent; size?: number }) {
   );
 }
 
+function build(slots: Slots): SceneDef {
+  const hub = slotClip("operator-dashboard", slots);
+  const end = hub ? T.dash + DASH : T.dash;
+
 function GrokBot({ t, playing, live }: SceneProps) {
-  const focus = t < T.site ? 0 : t < T.film ? 1 : 2;
+  const showHub = !!hub && t >= T.dash;
+  const focus = t < T.site ? 0 : showHub ? 2 : 1;
   const shown = THREAD.filter((m) => t >= m.at);
   const typing = (t > 3300 && t < 4400) || (t > 14400 && t < 15400);
 
@@ -133,8 +141,8 @@ function GrokBot({ t, playing, live }: SceneProps) {
       <Win
         focus={focus === 1}
         show={t >= T.site - 500}
-        style={at(30, 3, 70, 82)}
-        align={[1, 0]}
+        style={showHub ? at(22, 2, 62, 70) : at(30, 3, 70, 82)}
+        align={showHub ? [0, 0] : [1, 0]}
         ar={SITES.operator.width / SITES.operator.height}
         os="gb-site"
         browser
@@ -154,42 +162,50 @@ function GrokBot({ t, playing, live }: SceneProps) {
         </Page>
       </Win>
 
-      <Win
-        focus={focus === 2}
-        show={t >= T.film - 500}
-        style={at(42, 28, 58, 72)}
-        align={[1, 1]}
-        ar={FILMS.operator.width / FILMS.operator.height}
-        os="gb-film"
-        bar={
-          <span className={s.gbCompBar}>
-            <TbPlayerPlayFilled />
-            <span>Operator Labs · brand film</span>
-            <b>Showcase</b>
-          </span>
-        }
-      >
-        <div className={`${s.filmBody} ${s.media}`}>
-          {t >= T.film - 400 ? <SceneVideo clip={FILMS.operator} playing={playing} live={live} /> : null}
-        </div>
-      </Win>
+      {hub ? (
+        <Win
+          focus={focus === 2}
+          show={showHub}
+          style={at(38, 26, 62, 74)}
+          align={[1, 1]}
+          ar={hub.width / hub.height}
+          os="gb-film"
+          browser
+          bar={
+            <span className={s.tabs}>
+              <span className={s.tab} data-on="">
+                <span className={s.tabIcon}>
+                  <TbLayoutDashboard />
+                </span>
+                <span className={s.tabLabel}>Operator Labs · Admin hub</span>
+              </span>
+            </span>
+          }
+        >
+          <Page url="operatorlabs.dev/admin" loading={prog(t, T.dash - 200, T.dash + 500)}>
+            {showHub ? <SceneVideo clip={hub} playing={playing} live={live} /> : null}
+          </Page>
+        </Win>
+      ) : null}
     </>
   );
 }
 
-const scene: SceneDef = {
-  duration: T.end,
-  cues: [
-    { at: 1000, to: "gb-thread" },
-    { at: T.site + 800, to: "gb-site" },
-    { at: T.film + 600, to: "gb-film" },
-  ],
-  apps: [
-    [0, "Grok Bot"],
-    [T.site, "Google Chrome"],
-    [T.film, "QuickTime Player"],
-  ],
-  Comp: GrokBot,
-};
+  return {
+    duration: end,
+    cues: [
+      { at: 1000, to: "gb-thread" },
+      { at: T.site + 800, to: "gb-site" },
+      ...(hub ? [{ at: T.dash + 700, to: "gb-film" }] : []),
+    ],
+    apps: [
+      [0, "Grok Bot"],
+      [T.site, "Google Chrome"],
+    ],
+    Comp: GrokBot,
+  };
+}
+
+const scene: SceneFactory = build;
 
 export default scene;

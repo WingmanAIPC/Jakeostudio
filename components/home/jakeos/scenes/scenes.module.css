@@ -2446,14 +2446,19 @@
 
 .dzStack {
   position: absolute;
-  inset: 6% 6% 9%;
-  display: grid;
-  place-items: center;
+  inset: 4% 4% 8%;
   container-type: size;
 }
 
+/* Posters open as documents stacked on top of each other, each a step down
+   and to the right of the last, the way floating documents cascade */
 .dzStack .psDoc {
-  grid-area: 1 / 1;
+  --step-x: 7cqw;
+  --step-y: 5cqh;
+  position: absolute;
+  left: calc(4cqw + var(--n) * var(--step-x));
+  top: calc(2cqh + var(--n) * var(--step-y));
+  width: min(100cqw - 4cqw - 3 * var(--step-x), (100cqh - 2cqh - 3 * var(--step-y)) * (var(--ar)));
   opacity: 0;
   transform: scale(0.9);
   transition:
@@ -2464,6 +2469,15 @@
 .dzStack .psDoc[data-on] {
   opacity: 1;
   transform: none;
+}
+
+/* The ones behind dim slightly, like inactive documents */
+.dzStack .psDoc[data-on]:not([data-front]) {
+  filter: brightness(0.72);
+  transition:
+    opacity 500ms ease,
+    transform 700ms cubic-bezier(0.32, 0.72, 0, 1),
+    filter 500ms ease;
 }
 
 .psCanvas {
@@ -2691,6 +2705,29 @@
   gap: 3px;
   padding: 3px;
   background: #0c0c0d;
+  transition:
+    grid-template-columns 900ms cubic-bezier(0.32, 0.72, 0, 1),
+    grid-template-rows 900ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Watching: side panels collapse, the timeline shrinks to a strip */
+.aeGrid[data-view] {
+  grid-template-columns: 0% minmax(0, 1fr) 0%;
+  grid-template-rows: minmax(0, 5.2fr) minmax(0, 1fr);
+}
+
+.aeGrid[data-view] .aeProject,
+.aeGrid[data-view] .aeFx {
+  opacity: 0;
+}
+
+.aeProject,
+.aeFx {
+  transition: opacity 400ms ease;
+}
+
+.aeGrid[data-view] .aeStage {
+  padding: 1.2%;
 }
 
 .aeProject,
@@ -2774,6 +2811,7 @@
   place-items: center;
   padding: 3%;
   container-type: size;
+  transition: padding 900ms cubic-bezier(0.32, 0.72, 0, 1);
   background:
     repeating-conic-gradient(#202023 0 25%, #262629 0 50%) 0 0 / 14px 14px;
 }
@@ -2973,9 +3011,14 @@
 }
 
 @container (max-width: 620px) {
-  .aeGrid {
+  .aeGrid,
+  .aeGrid[data-view] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  .aeGrid[data-view] {
+    grid-template-rows: minmax(0, 4fr) minmax(0, 1fr);
   }
 
   .aeProject,
@@ -3703,26 +3746,32 @@
   opacity: 0.5;
 }
 
-/* The page fits the viewer's width and scrolls with --p (0 to 1) */
+/* The page fits the viewer's width; the visitor scrolls it themselves */
 .acView {
   position: relative;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
   background: #e8e8e8;
-  container-type: size;
+  container-type: inline-size;
+}
+
+.acScroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: thin;
 }
 
 .acPage {
-  --pw: min(86cqw, 760px);
-  position: absolute;
-  left: 50%;
-  top: 3cqh;
-  width: var(--pw);
+  position: relative;
+  width: min(86cqw, 760px);
+  margin: 3cqw auto 5cqw;
   aspect-ratio: 1700 / 2200;
   background: #fff;
   box-shadow: 0 4px 18px rgb(0 0 0 / 0.18);
-  transform: translate(-50%, calc(-1 * max(0px, var(--pw) * 1.2941 + 6cqh - 100cqh) * var(--p, 0)));
 }
 
 .acPage img {
@@ -3741,6 +3790,7 @@
 .acZoom,
 .acCount {
   position: absolute;
+  z-index: 1;
   bottom: 1em;
   display: flex;
   align-items: center;

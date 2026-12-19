@@ -26,18 +26,19 @@ import s from "./scenes.module.css";
 
 /*
  * Desktop 2, Design: the hands-on side. Jake's cursor opens his posters one
- * after another in Photoshop (each shown whole, at its own proportions), the
- * layers panel steps through each file, then Figma shows the Wingman 2.5 file:
+ * after another in Photoshop: each opens in a new tab, as a new document on
+ * top of the ones already open, so all four end up stacked and overlapping,
+ * each whole at its own proportions. Then Figma shows the Wingman 2.5 file:
  * the hand sketches first, then the finished screens.
  */
 
-const T = { fig: 9200, ui: 13600, end: 18600 };
+const T = { fig: 10800, ui: 15200, end: 20200 };
 
 const POSTERS = [
   { slug: "out-of-sync", name: "Out of Sync", w: 700, h: 1024, layers: ["Title", "Outline type", "Figure", "Split", "Mint"] },
   { slug: "lando-norris", name: "Lando Norris", w: 800, h: 1200, layers: ["Number", "Driver", "Speed lines", "Grain", "Papaya"] },
   { slug: "playboi-carti", name: "Playboi Carti", w: 800, h: 1067, layers: ["Type", "Portrait", "Halftone", "Red wash", "Paper"] },
-  { slug: "bionic-kid", name: "Bionic Kid", w: 800, h: 1018, layers: ["Title", "Arm", "Glow", "Texture", "Background"] },
+  { slug: "korean-bbq", name: "Decibel Chicken", w: 800, h: 1067, layers: ["Wordmark", "Mascot", "Wings", "Locations", "Orange"] },
 ];
 const PER = T.fig / POSTERS.length;
 
@@ -62,17 +63,17 @@ const SKETCH_TOTAL = SKETCH.reduce((n, [, w]) => n + w, 0);
 const NOTES = ["EQ score up top", "One question per card", "Coach replies in chat"];
 
 const SCREENS = [
-  { name: "Splash", src: "/jakeos/wingman/splash.webp" },
-  { name: "Home", src: "/jakeos/wingman/home.webp" },
-  { name: "EQ Profile", src: "/jakeos/wingman/eq-profile.webp" },
-  { name: "Coach", src: "/jakeos/wingman/chat-reply.webp" },
+  { name: "Splash", src: "/jakeos/wingman/splash-600.webp" },
+  { name: "Home", src: "/jakeos/wingman/home-600.webp" },
+  { name: "EQ Profile", src: "/jakeos/wingman/eq-profile-600.webp" },
+  { name: "Coach", src: "/jakeos/wingman/chat-reply-600.webp" },
 ];
 
 function Design({ t }: SceneProps) {
   const focus = t < T.fig ? 0 : 1;
   const p = Math.min(POSTERS.length - 1, Math.floor(t / PER));
   const local = t - p * PER;
-  const layer = Math.min(4, Math.floor(local / 420));
+
   const page = t < T.ui ? 0 : 1;
   const drawn = prog(t, T.fig + 300, T.ui - 600) * SKETCH_TOTAL;
   const sel = t < T.ui ? -1 : Math.min(SCREENS.length - 1, Math.floor((t - T.ui - 300) / 1100));
@@ -119,8 +120,9 @@ function Design({ t }: SceneProps) {
               <div
                 key={x.slug}
                 className={s.psDoc}
-                data-on={i === p ? "" : undefined}
-                style={{ "--ar": `${x.w} / ${x.h}` } as React.CSSProperties}
+                data-on={i <= p ? "" : undefined}
+                data-front={i === p ? "" : undefined}
+                style={{ "--ar": `${x.w} / ${x.h}`, "--n": i, zIndex: i + 1 } as React.CSSProperties}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={posterSrc(x.slug, 800)} alt="" width={x.w} height={x.h} loading="lazy" decoding="async" />
@@ -149,8 +151,8 @@ function Design({ t }: SceneProps) {
           </div>
           <ul className={s.psLayers}>
             {POSTERS[p].layers.map((name, i) => (
-              <li key={name} data-on={i === layer ? "" : undefined}>
-                <TbEye data-off={i === layer && local > 1500 && local < 1800 ? "" : undefined} />
+              <li key={name} data-on={i === 0 ? "" : undefined}>
+                <TbEye />
                 <i data-n={i} />
                 <span>{name}</span>
               </li>
@@ -242,8 +244,7 @@ const scene: SceneDef = {
   duration: T.end,
   cues: [
     { at: 900, to: "ps-canvas" },
-    { at: 1500, to: "ps-layers", click: true },
-    // The cursor opens each next poster from its tab
+    // The cursor opens each next poster in a new tab
     ...[1, 2, 3].map((i) => ({ at: PER * i - 450, to: `ps-tab-${i}`, click: true })),
     { at: PER * 3 + 900, to: "ps-canvas" },
     { at: T.fig + 900, to: "fg-canvas" },

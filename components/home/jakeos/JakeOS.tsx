@@ -81,6 +81,18 @@ export default function JakeOS({
   const [heroIn, setHeroIn] = useState(true);
   const [visible, setVisible] = useState(true);
   const [reduced, setReduced] = useState(false);
+  /**
+   * Mission Control on big screens shows the desktops themselves, as still
+   * thumbnails. They are mounted ahead of time, one per idle moment, and kept
+   * (posters only, no video, no running clocks), so opening it costs nothing;
+   * `prep` also unhides the desktops a beat early so they are painted before
+   * the zoom. Smaller screens show each desktop's app icon instead.
+   */
+  const [big, setBig] = useState(false);
+  const [warm, setWarm] = useState(0);
+  const [prep, setPrep] = useState(false);
+  const warmRef = useRef(0);
+  const bigRef = useRef(false);
   const [cursorOn, setCursorOn] = useState(false);
   const [ripple, setRipple] = useState(0);
   const [mc, setMc] = useState<McTile[]>([]);
@@ -118,13 +130,31 @@ export default function JakeOS({
     if (a !== i) setPrev(a);
     // Once the slide is over, the desktop that left is no longer rendered.
     window.clearTimeout(prevTimer.current);
-    prevTimer.current = window.setTimeout(() => setPrev(-1), SLIDE_MS + 60);
+    prevTimer.current = window.setTimeout(() => {
+      setPrev(-1);
+      setPrep(false);
+    }, SLIDE_MS + 60);
     activeRef.current = i;
     setActive(i);
     setPlayKey((k) => k + 1);
     setOverview(false);
     overviewRef.current = false;
     setApp(SPACES[i].app);
+  }, []);
+
+  /** Get Mission Control ready: mount the thumbnails a few at a time, and paint them. */
+  const prewarm = useCallback(() => {
+    if (!bigRef.current) return;
+    setPrep(true);
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    const step = () => {
+      if (warmRef.current >= SPACES.length - 1) return;
+      warmRef.current += 1;
+      setWarm(warmRef.current);
+      if (w.requestIdleCallback) w.requestIdleCallback(step, { timeout: 120 });
+      else window.setTimeout(step, 60);
+    };
+    step();
   }, []);
 
   /* ───────── Cursor ───────── */
@@ -297,7 +327,9 @@ export default function JakeOS({
             // The first time, leave about ten seconds after the page began loading.
             const hold = firstRun.current ? Math.max(1200, FIRST_START - performance.now()) : DESK_HOLD;
             firstRun.current = false;
-            await sleep(hold, id);
+            await sleep(Math.max(0, hold - 1600), id);
+            prewarm();
+            await sleep(Math.min(hold, 1600), id);
             await moveTo("mc", id);
             await click(id);
             setOverview(true);
@@ -311,6 +343,8 @@ export default function JakeOS({
             scheduleNotes(i, id);
             await waitScene(i, id);
           }
+          prewarm();
+          await sleep(900, id);
           await moveTo("mc", id);
           await click(id);
           setOverview(true);
@@ -329,7 +363,7 @@ export default function JakeOS({
         if (e !== CANCEL) throw e;
       }
     },
-    [cancelRun, click, go, moveTo, scheduleNotes, setMode, sleep, waitScene],
+    [cancelRun, click, go, moveTo, prewarm, scheduleNotes, setMode, sleep, waitScene],
   );
 
   runRef.current = run;
@@ -398,12 +432,13 @@ export default function JakeOS({
   }, [pause, resume, run]);
 
   const onOverview = useCallback(() => {
+    prewarm();
     takeOver();
     setOverview((v) => {
       overviewRef.current = !v;
       return !v;
     });
-  }, [takeOver]);
+  }, [prewarm, takeOver]);
 
   /* Scenes report cues (cursor moves) and their end while the tour runs. */
   const onCue = useCallback(
@@ -443,6 +478,10 @@ export default function JakeOS({
 
   useEffect(() => {
     overviewRef.current = overview;
+    if (overview) return;
+    // Mission Control closed: once the zoom back is over, hide the other desktops again.
+    const t = window.setTimeout(() => setPrep(false), SLIDE_MS + 60);
+    return () => window.clearTimeout(t);
   }, [overview]);
 
   useEffect(() => {
@@ -487,6 +526,13 @@ export default function JakeOS({
     if (!root) return;
     const r = root.getBoundingClientRect();
     placeCursor(r.width * 0.72, r.height * 0.7);
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onMq = () => {
+      bigRef.current = mq.matches;
+      setBig(mq.matches);
+    };
+    onMq();
+    mq.addEventListener("change", onMq);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setReduced(true);
       setMode("manual");
@@ -497,6 +543,7 @@ export default function JakeOS({
     document.addEventListener("visibilitychange", onVis);
     return () => {
       io.disconnect();
+      mq.removeEventListener("change", onMq);
       document.removeEventListener("visibilitychange", onVis);
       cancelRun();
     };
@@ -568,6 +615,7 @@ export default function JakeOS({
       className={os.root}
       aria-labelledby="hero-title"
       data-overview={overview ? "" : undefined}
+      data-prep={prep || overview ? "" : undefined}
       data-reduced={reduced ? "" : undefined}
     >
       <Wallpaper key={dawn} />
@@ -659,7 +707,7 @@ export default function JakeOS({
                 className={os.space}
                 data-space={s.id}
                 data-active={i === active ? "" : undefined}
-                data-hidden={!overview && !moving ? "" : undefined}
+                data-hidden={!overview && !moving && !prep ? "" : undefined}
                 aria-hidden={i === 0 ? undefined : true}
                 style={
                   {
@@ -673,7 +721,7 @@ export default function JakeOS({
                 <div className={os.spaceInner}>
                   {i === 0 ? (
                     <Desktop key={dawn} portrait={portrait} />
-                  ) : overview && !moving ? (
+                  ) : overview && !moving && !(big && kit && i <= warm) ? (
                     <span className={os.mcIcon} aria-hidden>
                       <AppIcon app={s.icon} />
                     </span>
@@ -681,7 +729,7 @@ export default function JakeOS({
                     <kit.SceneHost
                       id={s.id}
                       active={i === active}
-                      shown={moving}
+                      shown={moving || (big && i <= warm)}
                       playKey={playKey}
                       running={running}
                       tour={tourOn}

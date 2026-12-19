@@ -62,7 +62,7 @@ export default function Desktop({ portrait }: { portrait: string | null }) {
           )}
           <figcaption className={os.photoCap}>
             <strong>Jake Owens</strong>
-            <span>Designer who builds</span>
+            <span>Creative Technologist</span>
           </figcaption>
         </figure>
 
@@ -74,7 +74,7 @@ export default function Desktop({ portrait }: { portrait: string | null }) {
               </span>
               <span className={os.highArt} aria-hidden>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className={os.highLogo} src="/optimized/wingman-logo-green.webp" alt="" width={256} height={252} />
+                <img className={os.highLogo} src="/optimized/wingman-icon.webp" alt="" width={320} height={316} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   className={os.highPhone}
@@ -87,7 +87,7 @@ export default function Desktop({ portrait }: { portrait: string | null }) {
                 />
               </span>
               <strong className={os.highTitle}>Wingman</strong>
-              <span className={os.highSub}>An EQ coach for iPhone, designed and built solo.</span>
+              <span className={os.highSub}>EQ Life Coach</span>
               <ArrowUpRight className={os.highGo} />
             </Link>
           </li>
@@ -187,7 +187,9 @@ function DateWidget() {
     <div className={`${os.tile} ${os.widget2}`} style={{ "--i": 6 } as React.CSSProperties}>
       <span className={os.dateDow}>{d ? d.toLocaleDateString("en-US", { weekday: "long" }) : " "}</span>
       <span className={os.dateNum}>{d ? d.getDate() : " "}</span>
-      <span className={os.widgetLabel}>{d ? d.toLocaleDateString("en-US", { month: "long" }) : " "}</span>
+      <span className={`${os.widgetLabel} ${os.dateMonth}`}>
+        {d ? d.toLocaleDateString("en-US", { month: "long" }) : " "}
+      </span>
     </div>
   );
 }

@@ -113,6 +113,8 @@ const FILES: { name: string; depth: number; folder?: boolean; open?: boolean; gi
 
 function build(slots: Slots): SceneDef {
   const dash = slotClip("biro-dashboard", slots);
+  // A newer store recording (with its hero video playing) replaces the old one when dropped in.
+  const store = slotClip("biro-site", slots) ?? SITES.biro;
   const dashAt = T.chrome + STORE;
   const end = dashAt + (dash ? DASH : 0) + 300;
 
@@ -347,7 +349,7 @@ function build(slots: Slots): SceneDef {
           show={t >= T.chrome - 600}
           style={dash && showDash ? at(10, 2, 62, 70) : at(16, 3, 84, 92)}
           align={dash && showDash ? [0, 0] : [0.5, 0.5]}
-          ar={SITES.biro.width / SITES.biro.height}
+          ar={store.width / store.height}
           os="cu-page"
           browser
           bar={
@@ -365,7 +367,7 @@ function build(slots: Slots): SceneDef {
           }
         >
           <Page url="birolabels.com" loading={prog(t, T.chrome - 500, T.chrome + 300)}>
-            {t >= T.chrome - 400 ? <SceneVideo clip={SITES.biro} playing={playing} live={live} /> : null}
+            {t >= T.chrome - 400 ? <SceneVideo clip={store} playing={playing} live={live} /> : null}
           </Page>
         </Win>
 

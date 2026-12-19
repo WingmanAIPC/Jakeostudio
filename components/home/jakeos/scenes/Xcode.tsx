@@ -211,7 +211,7 @@ function Xcode({ t, playing, live }: SceneProps) {
               className={s.wmScreen}
               data-pos={screen < 0 || i > screen ? "next" : i === screen ? "cur" : "prev"}
               data-fade={i === SCREENS.length - 1 ? "" : undefined}
-              src={`/jakeos/wingman/${name}.webp`}
+              src={`/jakeos/wingman/${name}-600.webp`}
               alt=""
               width={1206}
               height={2622}
