@@ -1,23 +1,27 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { TbArrowDown, TbRefresh } from "react-icons/tb";
+import type { Slots } from "../../../lib/jakeosSlots";
 import type { ReelSlot } from "../../../lib/media";
-import { ArrowRight } from "../../site/ui";
 import Desktop from "./Desktop";
-import { DOCK, noteById, SPACES, type Note } from "./data";
+import { AppIcon, DOCK, noteById, SPACES, type Note } from "./data";
 import type { Cue } from "./scenes/types";
 import { osStore, type TourState } from "./store";
 import os from "./jakeos.module.css";
 
 /*
  * JakeOS: the home page opens on Jake's Mac. Desktop 1 is his introduction.
- * After a few seconds his cursor zooms out to Mission Control and walks
- * through the other desktops, where his apps and agents work in parallel:
- * sketching and assets, Claude, the Grok Bot agent team, Xcode and Cursor.
+ * About ten seconds after the page loads his cursor zooms out to Mission
+ * Control and walks through the other desktops in order: Design (Photoshop,
+ * Figma), Xcode, Claude Code, Grok Bot, Grok Build, After Effects and his
+ * resume in Acrobat, then loops back to the start, where the sun rises again.
  *
  * - The tour pauses when the desktop scrolls away or the tab is hidden.
  * - Any click, tap, swipe or Tab inside hands control to the visitor, who can
- *   switch desktops from the dock, the menu bar dots or Mission Control.
+ *   switch desktops from the dock, the menu bar dots or Mission Control. The
+ *   desktop they pick plays twice, then the tour carries on from the next one,
+ *   so it never sits stuck on one screen.
+ * - Performance: only the desktop in front is rendered live (one or two
+ *   videos at most); the one sliding away is dropped after the slide, and
+ *   Mission Control shows still thumbnails.
  * - Reduced motion: no tour, no drifting wallpaper; every desktop shows its
  *   finished state and is one click away.
  * - Desktop 1 is server-rendered; the other desktops load after first paint.
@@ -28,20 +32,27 @@ type Waiter = { i: number; id: number; resolve: () => void; reject: (e: unknown)
 type Toast = Note & { key: number; leaving?: boolean };
 
 const CANCEL = Symbol("tour-cancelled");
-/** How long the introduction holds before the tour moves on */
-const DESK_HOLD = 6400;
+/** The tour leaves the introduction this long after the page started loading */
+const FIRST_START = 10_000;
+/** How long the introduction holds when the tour comes back around */
+const DESK_HOLD = 7600;
+/** A desktop the visitor picked plays this many times before the tour moves on */
+const PICKED_PLAYS = 2;
+/** The slide and zoom between desktops (jakeos.module.css .space transition) */
+const SLIDE_MS = 1300;
+/** How long the tour lingers in Mission Control before it picks the next desktop */
+const MC_HOLD = 4600;
 
 /** Which notification arrives (ms into each desktop) while the tour is there. */
 const NOTE_PLAN: Record<number, [number, string][]> = {
-  0: [
-    [1300, "builda"],
-    [3900, "xcode"],
-  ],
-  1: [[5200, "claude"]],
-  2: [[3800, "randy"]],
-  3: [[3200, "cursor"]],
-  4: [[3000, "vercel"]],
-  5: [[3400, "premiere"]],
+  0: [[3600, "opbot"]],
+  1: [[6200, "figma"]],
+  2: [[7400, "xcode"]],
+  3: [[5200, "claude"]],
+  4: [[6000, "vercel"]],
+  5: [[7000, "grokbuild"]],
+  6: [[6400, "ae"]],
+  7: [[5200, "acrobat"]],
 };
 
 type McTile = { mx: number; my: number; ms: number };
@@ -49,9 +60,11 @@ type McTile = { mx: number; my: number; ms: number };
 export default function JakeOS({
   portrait,
   reels,
+  slots,
 }: {
   portrait: string | null;
   reels: Partial<Record<ReelSlot, boolean>>;
+  slots: Slots;
 }) {
   const rootRef = useRef<HTMLElement>(null);
   const spacesRef = useRef<HTMLDivElement>(null);
@@ -68,9 +81,31 @@ export default function JakeOS({
   const [heroIn, setHeroIn] = useState(true);
   const [visible, setVisible] = useState(true);
   const [reduced, setReduced] = useState(false);
+  /**
+   * Mission Control on big screens shows the desktops themselves, as still
+   * thumbnails. They are mounted ahead of time, one per idle moment, and kept
+   * (posters only, no video, no running clocks), so opening it costs nothing;
+   * `prep` also unhides the desktops a beat early so they are painted before
+   * the zoom. Smaller screens show each desktop's app icon instead.
+   */
+  const [big, setBig] = useState(false);
+  const [warm, setWarm] = useState(0);
+  const [prep, setPrep] = useState(false);
+  /**
+   * Mission Control's zoom is running (opening, open, or zooming back): the
+   * desktops pause their CSS animations and the glass cards drop their blur,
+   * so the GPU only moves finished layers. `settling` is the zoom back alone:
+   * the desktop you picked starts playing once it has landed.
+   */
+  const [zoom, setZoom] = useState(false);
+  const [settling, setSettling] = useState(false);
+  const warmRef = useRef(0);
+  const bigRef = useRef(false);
   const [cursorOn, setCursorOn] = useState(false);
   const [ripple, setRipple] = useState(0);
   const [mc, setMc] = useState<McTile[]>([]);
+  /** Bumps each time the tour comes back to the start, to replay the sunrise. */
+  const [dawn, setDawn] = useState(0);
 
   const modeRef = useRef<TourState>("idle");
   const activeRef = useRef(0);
@@ -82,6 +117,13 @@ export default function JakeOS({
   const waiter = useRef<Waiter | null>(null);
   const toastKey = useRef(0);
   const swipe = useRef<{ x: number; y: number } | null>(null);
+  /** Hero on screen and tab visible: time only counts then */
+  const onScreen = useRef(true);
+  const overviewRef = useRef(false);
+  /** Plays of the desktop the visitor picked */
+  const plays = useRef(0);
+  const firstRun = useRef(true);
+  const runRef = useRef<(from?: number) => void>(() => {});
 
   const setMode = useCallback((m: TourState) => {
     modeRef.current = m;
@@ -90,15 +132,47 @@ export default function JakeOS({
 
   /* ───────── Desktops ───────── */
 
+  const prevTimer = useRef(0);
+  const pickedFromMc = useRef(false);
   const go = useCallback((i: number) => {
     const a = activeRef.current;
     if (a !== i) setPrev(a);
+    // Once the slide is over, the desktop that left is no longer rendered.
+    window.clearTimeout(prevTimer.current);
+    prevTimer.current = window.setTimeout(() => {
+      setPrev(-1);
+      setPrep(false);
+    }, SLIDE_MS + 60);
     activeRef.current = i;
+    // Picked from Mission Control: the scene starts over once the zoom lands.
+    pickedFromMc.current = overviewRef.current;
     setActive(i);
     setPlayKey((k) => k + 1);
     setOverview(false);
+    overviewRef.current = false;
     setApp(SPACES[i].app);
   }, []);
+
+  /** Mount Mission Control's thumbnails (still hidden), one per idle moment. */
+  const warmUp = useCallback(() => {
+    if (!bigRef.current) return;
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    const step = () => {
+      if (warmRef.current >= SPACES.length - 1) return;
+      warmRef.current += 1;
+      setWarm(warmRef.current);
+      if (w.requestIdleCallback) w.requestIdleCallback(step, { timeout: 120 });
+      else window.setTimeout(step, 60);
+    };
+    step();
+  }, []);
+
+  /** Get Mission Control ready: mount the thumbnails, and paint them. */
+  const prewarm = useCallback(() => {
+    if (!bigRef.current) return;
+    setPrep(true);
+    warmUp();
+  }, [warmUp]);
 
   /* ───────── Cursor ───────── */
 
@@ -125,16 +199,16 @@ export default function JakeOS({
     if (id !== runId.current) throw CANCEL;
   }, []);
 
-  /** Pause-aware wait: time only counts while the tour is playing. */
+  /** Pause-aware wait: time only counts while the tour is playing and the desktop is on screen. */
   const sleep = useCallback(
-    (ms: number, id: number) =>
+    (ms: number, id: number, duringOverview = false) =>
       new Promise<void>((resolve, reject) => {
         let left = ms;
         let last = performance.now();
         const tick = () => {
           if (id !== runId.current) return reject(CANCEL);
           const now = performance.now();
-          if (!paused.current) left -= now - last;
+          if (!paused.current && onScreen.current && (duringOverview || !overviewRef.current)) left -= now - last;
           last = now;
           if (left <= 0) resolve();
           else window.setTimeout(tick, Math.min(left, 80));
@@ -206,7 +280,8 @@ export default function JakeOS({
   const click = useCallback(
     async (id: number) => {
       setRipple((r) => r + 1);
-      await sleep(200, id);
+      // Counts in Mission Control too (a click there is what leaves it).
+      await sleep(200, id, true);
     },
     [sleep],
   );
@@ -261,38 +336,54 @@ export default function JakeOS({
       setMode("auto");
       try {
         let i = from;
-        if (i === 0) {
-          if (activeRef.current !== 0) go(0);
-          scheduleNotes(0, id);
-          await sleep(DESK_HOLD, id);
+        let first = from;
+        for (;;) {
+          if (i === 0) {
+            if (activeRef.current !== 0) go(0);
+            scheduleNotes(0, id);
+            // The first time, leave about ten seconds after the page began loading.
+            const hold = firstRun.current ? Math.max(1200, FIRST_START - performance.now()) : DESK_HOLD;
+            firstRun.current = false;
+            await sleep(Math.max(0, hold - 1600), id);
+            prewarm();
+            await sleep(Math.min(hold, 1600), id);
+            await moveTo("mc", id);
+            await click(id);
+            setOverview(true);
+            await sleep(MC_HOLD, id, true);
+            await moveTo("tile-1", id);
+            await click(id);
+            i = 1;
+          }
+          for (; i < SPACES.length; i++) {
+            if (activeRef.current !== i || i === first) go(i);
+            scheduleNotes(i, id);
+            await waitScene(i, id);
+          }
+          prewarm();
+          await sleep(900, id);
           await moveTo("mc", id);
           await click(id);
           setOverview(true);
-          await sleep(2300, id);
-          await moveTo("tile-1", id);
+          await sleep(MC_HOLD, id, true);
+          await moveTo("tile-0", id);
           await click(id);
-          i = 1;
+          go(0);
+          // Back at the start: the sun comes up over the earth again.
+          setDawn((d) => d + 1);
+          setCursorOn(false);
+          await sleep(1400, id);
+          i = 0;
+          first = -1;
         }
-        for (; i < SPACES.length; i++) {
-          if (activeRef.current !== i || i === from) go(i);
-          scheduleNotes(i, id);
-          await waitScene(i, id);
-        }
-        await moveTo("mc", id);
-        await click(id);
-        setOverview(true);
-        await sleep(2000, id);
-        await moveTo("tile-0", id);
-        await click(id);
-        go(0);
-        await sleep(600, id);
-        setMode("done");
       } catch (e) {
         if (e !== CANCEL) throw e;
       }
     },
-    [cancelRun, click, go, moveTo, scheduleNotes, setMode, sleep, waitScene],
+    [cancelRun, click, go, moveTo, prewarm, scheduleNotes, setMode, sleep, waitScene],
   );
+
+  runRef.current = run;
 
   const pause = useCallback(
     (auto = false) => {
@@ -313,20 +404,39 @@ export default function JakeOS({
     setMode("auto");
   }, [setMode]);
 
-  /** The visitor clicked, tapped or tabbed in: the tour steps aside. */
+  /**
+   * The visitor clicked, tapped or tabbed in: the tour steps aside. The desktop
+   * in front plays twice (the introduction holds for two of its turns), then
+   * the tour picks up again from the next desktop. Every new interaction
+   * starts that count over, so it never moves on while someone is exploring.
+   */
+  const armPicked = useCallback(
+    (i: number) => {
+      plays.current = 0;
+      if (i !== 0) return;
+      const id = runId.current;
+      (async () => {
+        await sleep(DESK_HOLD * PICKED_PLAYS, id);
+        if (modeRef.current === "manual" && activeRef.current === 0) runRef.current(1);
+      })().catch(() => {});
+    },
+    [sleep],
+  );
+
   const takeOver = useCallback(() => {
-    if (modeRef.current === "manual") return;
-    if (modeRef.current === "idle" || modeRef.current === "auto" || modeRef.current === "paused") {
+    const m = modeRef.current;
+    if (m === "idle" || m === "auto" || m === "paused" || m === "manual") {
       cancelRun();
       setMode("manual");
+      armPicked(activeRef.current);
     }
     setCursorOn(false);
-  }, [cancelRun, setMode]);
+  }, [armPicked, cancelRun, setMode]);
 
   const userGo = useCallback(
     (i: number) => {
-      takeOver();
       go(i);
+      takeOver();
     },
     [go, takeOver],
   );
@@ -340,8 +450,20 @@ export default function JakeOS({
 
   const onOverview = useCallback(() => {
     takeOver();
-    setOverview((v) => !v);
-  }, [takeOver]);
+    const toggle = () =>
+      setOverview((v) => {
+        overviewRef.current = !v;
+        return !v;
+      });
+    // Opening: unhide and paint the desktops first, then start the zoom two
+    // frames later, so the first frames of the zoom don't wait on painting.
+    if (!overviewRef.current && bigRef.current) {
+      prewarm();
+      requestAnimationFrame(() => requestAnimationFrame(toggle));
+    } else {
+      toggle();
+    }
+  }, [prewarm, takeOver]);
 
   /* Scenes report cues (cursor moves) and their end while the tour runs. */
   const onCue = useCallback(
@@ -361,10 +483,59 @@ export default function JakeOS({
     if (w && w.i === i && w.id === runId.current) {
       waiter.current = null;
       w.resolve();
+      return;
+    }
+    // A desktop the visitor picked: after its second play, carry on with the tour.
+    if (modeRef.current === "manual" && i === activeRef.current && !overviewRef.current) {
+      plays.current += 1;
+      if (plays.current >= PICKED_PLAYS) {
+        const id = runId.current;
+        window.setTimeout(() => {
+          if (id === runId.current && modeRef.current === "manual" && activeRef.current === i) {
+            runRef.current((i + 1) % SPACES.length);
+          }
+        }, 1400);
+      }
     }
   }, []);
 
   /* ───────── Setup ───────── */
+
+  const wasOverview = useRef(false);
+  useEffect(() => {
+    overviewRef.current = overview;
+    if (overview) {
+      wasOverview.current = true;
+      setSettling(false);
+      setZoom(true);
+      return;
+    }
+    if (!wasOverview.current) return;
+    wasOverview.current = false;
+    // Mission Control closed: once the zoom back is over, hide the other
+    // desktops again. A desktop picked there starts playing once it lands;
+    // closing without a pick just resumes the one that was in front.
+    setSettling(pickedFromMc.current);
+    pickedFromMc.current = false;
+    const t = window.setTimeout(() => {
+      setPrep(false);
+      setZoom(false);
+      setSettling(false);
+    }, SLIDE_MS + 60);
+    return () => window.clearTimeout(t);
+  }, [overview]);
+
+  // Big screens: mount the thumbnails in the background once the sunrise is
+  // over, so opening Mission Control never has to build a desktop mid-zoom.
+  useEffect(() => {
+    if (!big) return;
+    const t = window.setTimeout(warmUp, 6500);
+    return () => window.clearTimeout(t);
+  }, [big, warmUp]);
+
+  useEffect(() => {
+    onScreen.current = heroIn && visible;
+  }, [heroIn, visible]);
 
   // The menu bar (in the page header) reads this state and calls these actions.
   useEffect(() => {
@@ -378,16 +549,16 @@ export default function JakeOS({
 
   useEffect(() => () => osStore.reset(), []);
 
-  // The other desktops load after the page itself: once it has loaded, a beat
-  // later, when the browser is idle. The first desktop holds for seconds anyway.
+  // The other desktops load after the page itself, as soon as the browser is
+  // idle: the tour leaves the introduction about ten seconds in.
   useEffect(() => {
     let cancelled = false;
     let timer = 0;
     const load = () => import("./scenes").then((m) => !cancelled && setKit(m));
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
-    const idle = () => (w.requestIdleCallback ? w.requestIdleCallback(load, { timeout: 2000 }) : load());
+    const idle = () => (w.requestIdleCallback ? w.requestIdleCallback(load, { timeout: 1500 }) : load());
     const start = () => {
-      timer = window.setTimeout(idle, 1200);
+      timer = window.setTimeout(idle, 300);
     };
     if (document.readyState === "complete") start();
     else window.addEventListener("load", start, { once: true });
@@ -404,6 +575,13 @@ export default function JakeOS({
     if (!root) return;
     const r = root.getBoundingClientRect();
     placeCursor(r.width * 0.72, r.height * 0.7);
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onMq = () => {
+      bigRef.current = mq.matches;
+      setBig(mq.matches);
+    };
+    onMq();
+    mq.addEventListener("change", onMq);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setReduced(true);
       setMode("manual");
@@ -414,6 +592,7 @@ export default function JakeOS({
     document.addEventListener("visibilitychange", onVis);
     return () => {
       io.disconnect();
+      mq.removeEventListener("change", onMq);
       document.removeEventListener("visibilitychange", onVis);
       cancelRun();
     };
@@ -424,7 +603,7 @@ export default function JakeOS({
     if (!kit || reduced) return;
     const onScreen = heroIn && visible;
     if (modeRef.current === "idle" && onScreen) {
-      const t = window.setTimeout(() => modeRef.current === "idle" && run(0), 500);
+      const t = window.setTimeout(() => modeRef.current === "idle" && run(0), 200);
       return () => window.clearTimeout(t);
     }
     if (!onScreen && modeRef.current === "auto") pause(true);
@@ -436,13 +615,12 @@ export default function JakeOS({
     const el = spacesRef.current;
     if (!el) return;
     const calc = () => {
-      // The dock stands on the left edge on wide screens: keep the grid clear of it.
-      const side = window.innerWidth >= 1024 ? 88 : 0;
+      const side = 0;
       const W = el.clientWidth - side;
       const H = el.clientHeight;
       const n = SPACES.length;
       const tall = W < H * 0.95;
-      const cols = tall ? 2 : 3;
+      const cols = tall ? 2 : 4;
       const rows = Math.ceil(n / cols);
       const gap = tall ? 16 : 30;
       const label = tall ? 24 : 30;
@@ -477,8 +655,8 @@ export default function JakeOS({
   }, [overview]);
 
   const tourOn = mode === "auto" || mode === "paused";
-  const running = heroIn && visible && mode !== "paused";
-  const space = SPACES[active];
+  // Mission Control freezes the desktops (the tour's own visit there is brief).
+  const running = heroIn && visible && mode !== "paused" && !overview && !settling;
 
   return (
     <section
@@ -486,9 +664,11 @@ export default function JakeOS({
       className={os.root}
       aria-labelledby="hero-title"
       data-overview={overview ? "" : undefined}
+      data-prep={prep || overview ? "" : undefined}
+      data-zoom={zoom || overview ? "" : undefined}
       data-reduced={reduced ? "" : undefined}
     >
-      <Wallpaper />
+      <Wallpaper key={dawn} />
 
       <div className={os.menuSpace} aria-hidden />
 
@@ -500,7 +680,7 @@ export default function JakeOS({
               const content = (
                 <>
                   <span className={os.dockIcon} aria-hidden>
-                    {d.glyph}
+                    <AppIcon app={d.id} />
                   </span>
                   <span className={os.dockTip} aria-hidden>
                     {d.label}
@@ -556,7 +736,7 @@ export default function JakeOS({
             const dy = e.clientY - s.y;
             if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.6) {
               const next = Math.min(SPACES.length - 1, Math.max(0, activeRef.current + (dx < 0 ? 1 : -1)));
-              if (next !== activeRef.current) go(next);
+              if (next !== activeRef.current) userGo(next);
             }
           }}
           onFocusCapture={(e) => {
@@ -577,7 +757,7 @@ export default function JakeOS({
                 className={os.space}
                 data-space={s.id}
                 data-active={i === active ? "" : undefined}
-                data-hidden={!overview && !moving ? "" : undefined}
+                data-hidden={!overview && !moving && !prep ? "" : undefined}
                 aria-hidden={i === 0 ? undefined : true}
                 style={
                   {
@@ -590,19 +770,26 @@ export default function JakeOS({
               >
                 <div className={os.spaceInner}>
                   {i === 0 ? (
-                    <Desktop portrait={portrait} onOpen={userGo} />
+                    <Desktop key={dawn} portrait={portrait} />
+                  ) : overview && !moving && !(big && kit && i <= warm) ? (
+                    <span className={os.mcIcon} aria-hidden>
+                      <AppIcon app={s.icon} />
+                    </span>
                   ) : kit ? (
                     <kit.SceneHost
                       id={s.id}
                       active={i === active}
+                      shown={moving || (big && i <= warm)}
                       playKey={playKey}
                       running={running}
                       tour={tourOn}
                       reduced={reduced}
                       reels={reels}
+                      slots={slots}
                       onCue={onCue}
                       onEnd={() => onSceneEnd(i)}
                       onApp={setApp}
+                      hold={settling}
                     />
                   ) : null}
                 </div>
@@ -641,10 +828,12 @@ export default function JakeOS({
           {toasts.map((n) => (
             <li key={n.key} className={os.toast} data-leaving={n.leaving ? "" : undefined}>
               <button type="button" tabIndex={-1} onClick={() => userGo(n.space)}>
-                <span className={os.toastIcon}>{n.glyph}</span>
+                <span className={os.toastIcon}>
+                  <AppIcon app={n.app} />
+                </span>
                 <span className={os.toastText}>
                   <span className={os.toastApp}>
-                    {n.app}
+                    {n.appName}
                     <span>now</span>
                   </span>
                   <strong>{n.title}</strong>
@@ -655,41 +844,6 @@ export default function JakeOS({
           ))}
         </ol>
 
-        <div className={os.hud} data-show={overview ? undefined : ""} data-desk={active === 0 ? "" : undefined}>
-          {active === 0 ? (
-            <div className={os.hudInner} key="desk">
-              {mode === "done" || mode === "manual" ? (
-                <button type="button" className={os.hudBtn} onClick={() => run(0)}>
-                  <TbRefresh aria-hidden /> {mode === "done" ? "Replay the tour" : "Watch me work"}
-                </button>
-              ) : null}
-              <a href="#work" className={os.hudLink}>
-                Selected work <TbArrowDown aria-hidden />
-              </a>
-            </div>
-          ) : (
-            <div className={os.hudInner} key={space.id}>
-              <span className={os.hudIndex} aria-hidden>
-                {String(active + 1).padStart(2, "0")}
-                <span>/{String(SPACES.length).padStart(2, "0")}</span>
-              </span>
-              <p className={os.hudCaption}>
-                <strong>{space.name}.</strong> {space.caption}
-              </p>
-              {space.link ? (
-                space.link.href.startsWith("#") ? (
-                  <a href={space.link.href} className={os.hudLink} data-os="hud-link">
-                    {space.link.label} <ArrowRight className="h-3.5 w-3.5" />
-                  </a>
-                ) : (
-                  <Link href={space.link.href} className={os.hudLink} data-os="hud-link">
-                    {space.link.label} <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                )
-              ) : null}
-            </div>
-          )}
-        </div>
       </div>
 
       <div ref={cursorRef} className={os.cursor} data-on={cursorOn && tourOn ? "" : undefined} aria-hidden>
@@ -710,44 +864,58 @@ export default function JakeOS({
 }
 
 /* ───────────────────────── Wallpaper ─────────────────────────
-   After Jake's own desktop: moon jellies drifting up through deep blue-violet
-   water, with a faint dot grid. Pure CSS, no image. */
+   The earth from orbit at sunrise: black space, stars, the planet's curve and
+   a sun burst over the limb. On load the sun climbs over the horizon and
+   daylight spreads across the earth; then the rays shimmer and (on big
+   screens) the rays drift. Images rendered by scripts/render-earth.py
+   (public/jakeos/wall), 1920 and 3840 (4K) wide; animated with CSS only. */
 
-const JELLIES = [
-  { x: "6%", s: 150, d: 64, delay: -6, o: 0.6, b: 0 },
-  { x: "19%", s: 74, d: 46, delay: -31, o: 0.5, b: 0.5 },
-  { x: "31%", s: 300, d: 96, delay: -64, o: 0.2, b: 7 },
-  { x: "47%", s: 58, d: 40, delay: -12, o: 0.45, b: 0 },
-  { x: "58%", s: 128, d: 58, delay: -40, o: 0.45, b: 0 },
-  { x: "72%", s: 230, d: 80, delay: -20, o: 0.36, b: 2 },
-  { x: "86%", s: 96, d: 52, delay: -46, o: 0.55, b: 0 },
-  { x: "93%", s: 360, d: 110, delay: -80, o: 0.16, b: 12 },
-  { x: "39%", s: 110, d: 70, delay: -52, o: 0.32, b: 1 },
-];
+const WALL = "/jakeos/wall";
+const wallSet = (name: string) => `${WALL}/${name}-1920.webp 1920w, ${WALL}/${name}-3840.webp 3840w`;
+const WALL_SIZES = "(max-aspect-ratio: 16/10) 160vh, 100vw";
 
 function Wallpaper() {
   return (
     <div className={os.wall} aria-hidden>
-      <span className={os.wallDots} />
-      {JELLIES.map((j, i) => (
-        <span
-          key={i}
-          className={os.jelly}
-          style={
-            {
-              "--x": j.x,
-              "--s": `${j.s}px`,
-              "--d": `${j.d}s`,
-              "--delay": `${j.delay}s`,
-              "--o": j.o,
-              "--b": `${j.b}px`,
-            } as React.CSSProperties
-          }
-        >
-          <span className={os.jellyBell} />
-        </span>
-      ))}
-      <span className={os.wallGrain} />
+      <span className={os.stars} />
+      <div className={os.stage}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          className={os.rays}
+          src={`${WALL}/rays-1920.webp`}
+          srcSet={wallSet("rays")}
+          sizes={WALL_SIZES}
+          alt=""
+          width={1920}
+          height={1200}
+          decoding="async"
+        />
+        <span className={os.sunGlow} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          className={os.earth}
+          src={`${WALL}/earth-night-1920.webp`}
+          srcSet={wallSet("earth-night")}
+          sizes={WALL_SIZES}
+          alt=""
+          width={1920}
+          height={1200}
+          decoding="async"
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          className={`${os.earth} ${os.earthLit}`}
+          src={`${WALL}/earth-lit-1920.webp`}
+          srcSet={wallSet("earth-lit")}
+          sizes={WALL_SIZES}
+          alt=""
+          width={1920}
+          height={1200}
+          decoding="async"
+        />
+        <span className={os.sun} />
+        <span className={os.flare} />
+      </div>
     </div>
   );
 }

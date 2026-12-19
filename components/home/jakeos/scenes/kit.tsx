@@ -21,7 +21,16 @@ export function appAt(apps: [number, string][], t: number) {
 
 /** Window position on wide desktops, as percentages of the desktop. Small screens show the focused window full size. */
 export const at = (x: number, y: number, w: number, h: number) =>
-  ({ "--x": `${x}%`, "--y": `${y}%`, "--w": `${w}%`, "--h": `${h}%` }) as React.CSSProperties;
+  ({
+    "--x": `${x}%`,
+    "--y": `${y}%`,
+    "--w": `${w}%`,
+    "--h": `${h}%`,
+    "--xn": x,
+    "--yn": y,
+    "--wn": w,
+    "--hn": h,
+  }) as React.CSSProperties;
 
 export function Win({
   title,
@@ -33,6 +42,8 @@ export function Win({
   device,
   browser,
   os,
+  ar,
+  align,
   children,
 }: {
   title?: React.ReactNode;
@@ -48,8 +59,19 @@ export function Win({
   browser?: boolean;
   /** Cursor target name */
   os?: string;
+  /**
+   * The window holds one piece of media of this shape (width / height). It
+   * shrinks to fit its box so the media shows whole, at its own proportions,
+   * with no cropping or bars.
+   */
+  ar?: number;
+  /** Where a media window sits in its box when it is narrower or shorter: [x, y], 0 to 1 */
+  align?: [number, number];
   children: React.ReactNode;
 }) {
+  const st = ar
+    ? ({ ...style, "--ar": ar, "--ax": align?.[0] ?? 0.5, "--ay": align?.[1] ?? 0.5 } as React.CSSProperties)
+    : style;
   return (
     <div
       className={`${s.win} ${className}`}
@@ -57,8 +79,9 @@ export function Win({
       data-show={show || focus ? "" : undefined}
       data-device={device}
       data-browser={browser ? "" : undefined}
+      data-ar={ar ? "" : undefined}
       data-os={os}
-      style={style}
+      style={st}
     >
       {device ? (
         <div className={s.screenIn}>
@@ -82,15 +105,25 @@ export function Win({
   );
 }
 
-/** A muted loop that plays only while its desktop is on screen (never with reduced motion or Save-Data). */
+/**
+ * A muted recording. Only the desktop on screen holds a live <video>; every
+ * other desktop (and Mission Control) shows the poster frame, so the page
+ * never decodes more than the one or two clips you are watching. Plays only
+ * while its desktop's clock runs (never with reduced motion or Save-Data).
+ */
 export function SceneVideo({
   clip,
   playing,
+  live = true,
+  loop = true,
   zoom = 1,
   className = "",
 }: {
   clip: Clip;
   playing: boolean;
+  /** The desktop is the one on screen: mount the video. Otherwise, just its poster. */
+  live?: boolean;
+  loop?: boolean;
   /** Scale up to crop the frame some recordings carry */
   zoom?: number;
   className?: string;
@@ -103,24 +136,100 @@ export function SceneVideo({
     const ok = playing && !conn?.saveData && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (ok) v.play().catch(() => {});
     else v.pause();
-  }, [playing]);
+  }, [playing, live]);
+  // Free the decoder when the clip leaves (iOS keeps it otherwise).
+  useEffect(() => {
+    const v = ref.current;
+    return () => {
+      if (!v) return;
+      v.pause();
+      v.removeAttribute("src");
+      v.load();
+    };
+  }, [live, clip.src]);
+  const style = zoom !== 1 ? { transform: `scale(${zoom})` } : undefined;
+  if (!live) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        className={`${s.video} ${className}`}
+        style={style}
+        src={clip.poster}
+        alt=""
+        width={clip.width}
+        height={clip.height}
+        loading="lazy"
+        decoding="async"
+      />
+    );
+  }
   return (
     <video
       ref={ref}
       className={`${s.video} ${className}`}
-      style={zoom !== 1 ? { transform: `scale(${zoom})` } : undefined}
+      style={style}
       src={clip.src}
       poster={clip.poster}
       width={clip.width}
       height={clip.height}
-      preload="none"
+      preload="auto"
       muted
-      loop
+      loop={loop}
       playsInline
       disablePictureInPicture
       aria-hidden
       tabIndex={-1}
     />
+  );
+}
+
+/**
+ * A YouTube clip from `start` to `end` seconds, muted, no controls, played by
+ * YouTube's own player (nothing is downloaded or re-hosted). Mounted only while
+ * its desktop is on screen; pauses with the tour.
+ */
+export function SceneYouTube({
+  id,
+  start,
+  end,
+  playing,
+  live,
+  poster,
+}: {
+  id: string;
+  start: number;
+  end: number;
+  playing: boolean;
+  live: boolean;
+  poster: string;
+}) {
+  const ref = useRef<HTMLIFrameElement>(null);
+  const [ready, setReady] = React.useState(false);
+  useEffect(() => {
+    const f = ref.current?.contentWindow;
+    if (!f || !ready) return;
+    const cmd = (func: string) => f.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*");
+    cmd(playing ? "playVideo" : "pauseVideo");
+  }, [playing, ready]);
+  const src =
+    `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&controls=0&playsinline=1&rel=0` +
+    `&modestbranding=1&iv_load_policy=3&disablekb=1&enablejsapi=1&start=${start}&end=${end}`;
+  return (
+    <span className={s.yt}>
+      {live ? (
+        <iframe
+          ref={ref}
+          src={src}
+          title=""
+          aria-hidden
+          tabIndex={-1}
+          allow="autoplay; encrypted-media"
+          onLoad={() => window.setTimeout(() => setReady(true), 900)}
+        />
+      ) : null}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={poster} alt="" width={1280} height={720} decoding="async" data-gone={live && ready ? "" : undefined} />
+    </span>
   );
 }
 

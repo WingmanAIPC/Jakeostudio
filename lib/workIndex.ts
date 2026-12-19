@@ -67,7 +67,7 @@ const WORK_COPY: WorkCopy[] = [
     sector: "EQ coach for iOS",
     year: "2024 — Now",
     summary:
-      "A native iOS companion that reads how you communicate and coaches you through it. Designed, built, and shipped solo.",
+      "A daily life coach powered by AI and a smart emotional intelligence system.",
     scope: [
       { label: "Product design", icon: "app" },
       { label: "SwiftUI build", icon: "code" },
@@ -166,19 +166,19 @@ const WORK_COPY: WorkCopy[] = [
   },
   {
     id: "jgmma",
-    sector: "Mixed martial arts · West Chester, OH",
+    sector: "Jiu jitsu studio · West Chester, OH",
     year: "2026",
     summary:
-      "Brand, website, and member platform for Jorge Gurgel Mixed Martial Arts, with an owner dashboard for check-ins, members, and orders.",
+      "Website, business dashboards, and member app for JGMMA, with the studio's operations unified in one place.",
     scope: [
-      { label: "Brand identity", icon: "brand" },
       { label: "Website", icon: "web" },
+      { label: "Owner and staff dashboards", icon: "dashboard" },
       { label: "Member app", icon: "game" },
-      { label: "Owner dashboard", icon: "dashboard" },
+      { label: "Stripe migration", icon: "payments" },
     ],
     detail: {
-      figure: "XP",
-      text: "for every check-in. Members level up a fight card each time they show up.",
+      figure: "All",
+      text: "subscriptions migrated to the new business dashboard through Stripe.",
     },
   },
   {

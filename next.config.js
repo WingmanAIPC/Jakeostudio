@@ -15,7 +15,7 @@ const nextConfig = {
       // Hire page was retired — keep old links landing somewhere useful.
       { source: "/hire", destination: "/", permanent: false },
       // Stable resume link. When a new PDF lands in public/, change only this destination.
-      { source: "/resume", destination: "/JacobOwens2026Resume.pdf", permanent: false },
+      { source: "/resume", destination: "/JacobOwensResume.pdf", permanent: false },
     ];
   },
 }

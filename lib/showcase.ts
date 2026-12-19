@@ -285,10 +285,9 @@ export const SHOWCASE_SLIDES: ShowcaseSlide[] = [
     short: "JGMMA",
     title: "JGMMA",
     subtitle:
-      "Brand, website, and member platform for Jorge Gurgel Mixed Martial Arts in West Chester, Ohio — a gamified member app plus an admin dashboard for check-ins, members, and orders.",
-    categories: ["Brand", "Website", "Mobile App", "Dashboard"],
-    // TODO(jake): swap in the real stack — tool names render with icons.
-    tags: ["Brand Identity", "Member App", "Gamification", "Admin Dashboard"],
+      "Website, owner and staff dashboards, and a member app for JGMMA, a jiu jitsu studio in West Chester, Ohio, connected to Stripe with every subscription migrated over.",
+    categories: ["Website", "Mobile App", "Dashboard"],
+    tags: ["Member App", "Leaderboard", "Admin Dashboard", "Stripe"],
     accent: "#E8282E",
     thumb: "/showcase/jgmma-thumb.jpg",
     clips: [

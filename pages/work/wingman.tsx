@@ -154,7 +154,32 @@ function RadarDiagram() {
 
 /* ───────────────────────── Screens ───────────────────────── */
 
+/** Current build (Dec 2026), exported from the simulator. */
 const SCREENS = [
+  {
+    src: "/optimized/wingman-v2-home.webp",
+    alt: "Wingman home screen: “Good Evening”, a Today's Insight card reading “Trust your intuition while staying open to others' perspectives”, a Daily Check-in card with 4 quick questions, an EQ profile card for The Visionary, and a bar chart of this week's moods.",
+    caption: "Home: today's insight, a four-question check-in, your EQ type, and the week's moods.",
+  },
+  {
+    src: "/optimized/wingman-v2-eq-profile.webp",
+    alt: "Your EQ screen: a purple character above the type name The Visionary, “You see the big picture and where things could go”, buttons for Meet the types and Compare with friends, and a list of superpowers such as Very big-picture and Strongly outspoken.",
+    caption: "Your EQ: the profile becomes a type, with the strengths behind it.",
+  },
+  {
+    src: "/optimized/wingman-v2-chat.webp",
+    alt: "Chat about connecting with coworkers: Wingman suggests a few low-pressure ways in, and a note below the reply reads “Remembered: Wants to feel closer to their coworkers”.",
+    caption: "Chat: advice shaped by your profile, and Wingman remembers what matters.",
+  },
+  {
+    src: "/optimized/wingman-v2-chat-reply.webp",
+    alt: "The same chat continues: after “That second one feels hard for me”, Wingman offers smaller steps, with suggested replies such as “What would I even say?” and “Help me plan Monday” above the message box.",
+    caption: "Follow-ups: smaller steps when something feels hard, and replies to tap.",
+  },
+].map((s) => ({ ...s, width: 720, height: 1565 }));
+
+/** Check-in frames from an earlier build. */
+const CHECKIN_SCREENS = [
   {
     src: "/optimized/wingman-screen-home.webp",
     alt: "Wingman home screen: “Good Evening, Jake”, a row of five mood faces, the Wingman button, and an EQ profile card showing Communication Directness +2.9 on a small radar.",
@@ -324,7 +349,7 @@ export default function Wingman() {
               </p>
             </Point>
             <div className="grid w-full max-w-[360px] grid-cols-2 gap-3">
-              {SCREENS.slice(1, 3).map((s) => (
+              {CHECKIN_SCREENS.slice(1, 3).map((s) => (
                 <div
                   key={s.src}
                   className="overflow-hidden rounded-[18px] border border-line-strong bg-black"
@@ -382,35 +407,30 @@ export default function Wingman() {
       <CsSection id="solution" title="Solution">
         <Prose>
           <p>
-            Four moments make up the daily loop: check in, see your profile
-            change, get an insight, then talk.
+            The current build turns the profile into something you can see:
+            check in, read today&rsquo;s insight, meet your EQ type, then talk
+            it through with Wingman.
           </p>
         </Prose>
         <div className="mt-8">
           <ScreenRow screens={SCREENS} />
           <p className="mt-4 text-[14px] text-muted">
-            Frames from the app walkthrough recording.
+            Screens from the current build.
           </p>
-          <Todo className="mt-4">
-            send 4 App Store screenshots or Figma exports (PNG/JPG, about 1170
-            px wide): mood check-in with the Wingman button above the EQ radar,
-            the daily insight, the chat, and the full EQ radar. These frames are
-            low-resolution stand-ins.
-          </Todo>
         </div>
 
         <div className="mt-14 grid gap-8 md:grid-cols-[minmax(0,260px)_1fr] md:items-start">
           <div className="mx-auto w-full max-w-[240px] md:max-w-none">
-            <Figure title="Walkthrough" detail="Muted, 25 s">
+            <Figure title="Walkthrough" detail="Muted, 7 s">
               <div className="overflow-hidden rounded-[22px] border border-line-strong">
                 <LoopingClip
-                  label="Wingman app walkthrough: home screen, daily check-in, confirmation, and daily insight"
-                  poster="/optimized/wingman-walkthrough-poster.webp"
-                  width={324}
-                  height={640}
+                  label="Wingman app walkthrough: launch screen, home, EQ type, and a chat with follow-ups"
+                  poster="/optimized/wingman-v2-walkthrough-poster.webp"
+                  width={886}
+                  height={1920}
                   sources={[
                     {
-                      src: "/optimized/wingman-walkthrough.mp4",
+                      src: "/reels/wingman.mp4",
                       type: "video/mp4",
                     },
                   ]}
@@ -426,21 +446,18 @@ export default function Wingman() {
               Text description, since the recording has no sound.
             </p>
             <ol className="mt-4 list-decimal space-y-2 pl-5 text-[17px] leading-[1.6]">
+              <li>The app opens on the Wingman mark.</li>
               <li>
-                The app opens to a greeting, a five-face mood scale, the Wingman
-                button, and an EQ profile card.
+                Home shows today&rsquo;s insight, a four-question daily
+                check-in, the EQ type card, and this week&rsquo;s moods.
               </li>
               <li>
-                The daily check-in shows one statement at a time, answered on a
-                five-point scale.
+                Your EQ shows the type, The Visionary, and the superpowers
+                behind it.
               </li>
               <li>
-                A green screen confirms the check-in: &ldquo;Your Wingman is now
-                updated.&rdquo;
-              </li>
-              <li>
-                Back home, a daily insight card appears above the Wingman
-                button.
+                A chat about connecting with coworkers, where Wingman remembers
+                the goal and offers smaller steps when one feels hard.
               </li>
             </ol>
           </div>
