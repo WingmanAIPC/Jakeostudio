@@ -19,8 +19,9 @@ import s from "./scenes.module.css";
 /*
  * Desktop 4, Claude Code: Jake directs, Claude writes. One subagent per client
  * ships a preview, then Chrome walks through them: each client's site, and
- * where there is one, its dashboard opening beside it, so you see the front
- * end and the business side as a pair. Every frame takes the shape of its
+ * where there is one, its dashboard opening over it a moment later, both
+ * playing at the same time, so you see the front end and the business side
+ * as a pair. Every frame takes the shape of its
  * recording. Clients and recordings come from sites.ts and the drop-in slots.
  */
 
@@ -29,9 +30,9 @@ const PLAN = "On it. One subagent per client, then a Vercel preview for each.";
 
 /** How long Chrome stays on a site alone, and on a site with its dashboard */
 const SOLO = 7400;
-const PAIR = 12000;
-/** When the dashboard opens, into a paired client */
-const DASH_AT = 5200;
+const PAIR = 15000;
+/** When the dashboard opens over the site, into a paired client: both then play together */
+const DASH_AT = 1500;
 const CHROME = 6600;
 
 const SESSIONS = [

@@ -72,6 +72,7 @@ const CLIENTS: ClientDef[] = [
     label: "JGMMA",
     url: "jgmma-web.vercel.app",
     site: SITES.jgmma,
+    siteSlot: "jgmma-site",
     dashSlot: "jgmma-dashboard",
     dashUrl: "jgmma-web.vercel.app/admin",
   },
